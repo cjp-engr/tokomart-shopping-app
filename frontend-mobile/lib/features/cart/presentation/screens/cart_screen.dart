@@ -23,8 +23,9 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  // Selected lines, by CartItemEntity.lineKey (product id, plus the variant label for a variant line).
   final Set<String> _selected = {};
-  final Set<String> _knownProductIds = {};
+  final Set<String> _knownLineKeys = {};
   bool _checkingOut = false;
   // Per-seller delivery option selection (only relevant for buyer_pays sellers)
   final Map<String, String> _deliverySelections = {};
@@ -37,38 +38,38 @@ class _CartScreenState extends State<CartScreen> {
     final bloc = context.read<CartBloc>();
     final currentItems = bloc.state.items;
     for (final item in currentItems) {
-      _knownProductIds.add(item.product.id);
-      if (item.isSelected) _selected.add(item.product.id);
+      _knownLineKeys.add(item.lineKey);
+      if (item.isSelected) _selected.add(item.lineKey);
     }
     bloc.add(CartLoadRequested());
   }
 
   void _toggleItem(CartItemEntity item) {
-    final id = item.product.id;
-    final nowSelected = !_selected.contains(id);
+    final key = item.lineKey;
+    final nowSelected = !_selected.contains(key);
     setState(() {
       if (nowSelected) {
-        _selected.add(id);
+        _selected.add(key);
       } else {
-        _selected.remove(id);
+        _selected.remove(key);
       }
     });
     context.read<CartBloc>().add(CartItemSelectionChanged(
-      id,
+      item.product.id,
       isSelected: nowSelected,
       variantLabel: item.selectedVariant?.label,
     ));
   }
 
   void _toggleSeller(String sellerKey, List<CartItemEntity> items) {
-    final allSelected = items.every((i) => _selected.contains(i.product.id));
+    final allSelected = items.every((i) => _selected.contains(i.lineKey));
     final nowSelected = !allSelected;
     setState(() {
       for (final i in items) {
         if (nowSelected) {
-          _selected.add(i.product.id);
+          _selected.add(i.lineKey);
         } else {
-          _selected.remove(i.product.id);
+          _selected.remove(i.lineKey);
         }
       }
     });
@@ -83,11 +84,11 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   double _selectedSubtotal(List<CartItemEntity> all) => all
-      .where((i) => _selected.contains(i.product.id))
+      .where((i) => _selected.contains(i.lineKey))
       .fold(0.0, (s, i) => s + i.subtotal);
 
   double _totalDiscount(List<CartItemEntity> all) => all
-      .where((i) => _selected.contains(i.product.id))
+      .where((i) => _selected.contains(i.lineKey))
       .fold(0.0, (s, i) => s + (i.rawPrice - i.effectivePrice) * i.quantity);
 
   Future<void> _openVoucherScreen(
@@ -131,7 +132,7 @@ class _CartScreenState extends State<CartScreen> {
 
     // Only navigate with items that were previously selected and still exist
     final stillSelected =
-        _selected.where((id) => freshItems.any((i) => i.product.id == id)).toSet();
+        _selected.where((key) => freshItems.any((i) => i.lineKey == key)).toSet();
     if (stillSelected.isEmpty) return;
 
     context.push('/checkout', extra: {
@@ -154,23 +155,23 @@ class _CartScreenState extends State<CartScreen> {
       body: BlocConsumer<CartBloc, CartState>(
         listenWhen: (prev, curr) => prev.items != curr.items,
         listener: (context, state) {
-          final incoming = state.items.map((i) => i.product.id).toSet();
-          final removedIds = _knownProductIds.difference(incoming);
+          final incoming = state.items.map((i) => i.lineKey).toSet();
+          final removedKeys = _knownLineKeys.difference(incoming);
           setState(() {
             // Always sync isSelected from bloc state — covers both cross-device
             // refreshes (server load) and local toggles (CartItemSelectionChanged
             // already wrote the correct value into the bloc before this fires).
             for (final item in state.items) {
               if (item.isSelected) {
-                _selected.add(item.product.id);
+                _selected.add(item.lineKey);
               } else {
-                _selected.remove(item.product.id);
+                _selected.remove(item.lineKey);
               }
             }
-            _selected.removeAll(removedIds);
-            _knownProductIds
+            _selected.removeAll(removedKeys);
+            _knownLineKeys
               ..addAll(incoming)
-              ..removeAll(removedIds);
+              ..removeAll(removedKeys);
           });
         },
         builder: (context, state) {
@@ -225,10 +226,13 @@ class _CartScreenState extends State<CartScreen> {
             List<String> shippingOptions,
           })>{};
           double shipping = 0;
+          // True when a selected seller has not set shipping: the backend then charges a default fee at
+          // checkout, so the cart cannot say what shipping will be.
+          bool hasUnknownShipping = false;
           if (selectedSubtotal > 0) {
             for (final entry in sellerGroups.entries) {
               final sellerSelected = entry.value
-                  .where((i) => _selected.contains(i.product.id))
+                  .where((i) => _selected.contains(i.lineKey))
                   .toList();
               if (sellerSelected.isEmpty) continue;
               final sub = sellerSelected.fold<double>(
@@ -270,7 +274,11 @@ class _CartScreenState extends State<CartScreen> {
               } else {
                 ship = -1.0; // no shipping config set by seller — resolved at checkout
               }
-              if (ship >= 0) shipping += ship;
+              if (ship >= 0) {
+                shipping += ship;
+              } else {
+                hasUnknownShipping = true;
+              }
               final sellerTax = after * 0.08;
               sellerSummaries[entry.key] = (
                 subtotal: sub,
@@ -286,7 +294,7 @@ class _CartScreenState extends State<CartScreen> {
           final tax = afterDiscount * 0.08;
           final total = afterDiscount + shipping + tax;
           final selectedCount =
-              state.items.where((i) => _selected.contains(i.product.id)).length;
+              state.items.where((i) => _selected.contains(i.lineKey)).length;
           final multiSeller = sellerGroups.length > 1;
 
           return Column(
@@ -314,7 +322,7 @@ class _CartScreenState extends State<CartScreen> {
                       ...entry.value.map(
                         (item) => _SelectableItemTile(
                           item: item,
-                          isSelected: _selected.contains(item.product.id),
+                          isSelected: _selected.contains(item.lineKey),
                           onToggle: () => _toggleItem(item),
                         ),
                       ),
@@ -365,7 +373,8 @@ class _CartScreenState extends State<CartScreen> {
                       subtotal: selectedSubtotal + totalProductDiscount,
                       productDiscount: totalProductDiscount,
                       voucherDiscount: totalVoucherDiscount,
-                      shipping: shipping,
+                      // -1 makes the summary say "At checkout"; the total still carries the known fees.
+                      shipping: hasUnknownShipping ? -1 : shipping,
                       tax: tax,
                       total: total,
                     ),
@@ -410,9 +419,9 @@ class _SellerGroupHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = sellerName?.isNotEmpty == true ? sellerName! : 'Store';
-    final allSelected = items.every((i) => selected.contains(i.product.id));
+    final allSelected = items.every((i) => selected.contains(i.lineKey));
     final someSelected =
-        !allSelected && items.any((i) => selected.contains(i.product.id));
+        !allSelected && items.any((i) => selected.contains(i.lineKey));
     final itemCount = items.fold<int>(0, (s, i) => s + i.quantity);
 
     return Container(

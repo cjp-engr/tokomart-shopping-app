@@ -272,15 +272,23 @@ void main() {
     );
 
     blocTest<CartBloc, CartState>(
-      'checked-out products leave the cart, every line of them, and the rest stay (REQ-CART-07)',
+      'checked-out lines leave the cart, and the other lines stay (REQ-CART-07)',
+      build: build,
+      seed: () => CartState(items: [cartLine(p: product(id: 'a')), cartLine(p: product(id: 'b'))]),
+      act: (bloc) => bloc.add(CartItemsCheckedOut(const {'a'})),
+      verify: (bloc) => expect(bloc.state.items.map((i) => i.product.id), ['b']),
+    );
+
+    blocTest<CartBloc, CartState>(
+      'checking out one variant of a product leaves its other variant in the cart (REQ-CART-07)',
       build: build,
       seed: () => CartState(items: [
         cartLine(p: product(id: 'a', stock: 0), v: variant(size: 'M')),
         cartLine(p: product(id: 'a', stock: 0), v: variant(size: 'L')),
         cartLine(p: product(id: 'b')),
       ]),
-      act: (bloc) => bloc.add(CartItemsCheckedOut(const {'a'})),
-      verify: (bloc) => expect(bloc.state.items.map((i) => i.product.id), ['b']),
+      act: (bloc) => bloc.add(CartItemsCheckedOut(const {'a|Size: M', 'b'})),
+      verify: (bloc) => expect(bloc.state.items.map((i) => i.lineKey), ['a|Size: L']),
     );
   });
 

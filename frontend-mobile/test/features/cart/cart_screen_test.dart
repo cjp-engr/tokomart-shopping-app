@@ -93,6 +93,12 @@ void main() {
   CartItemEntity c() => cartLine(
       p: product(id: 'c', name: 'Charlie', price: 30, stock: 5, sellerId: 's2', sellerName: 'Shop Two', shippingFee: 'free'));
 
+  // One product in two variants: two lines, one product id.
+  List<CartItemEntity> twoVariantsOfA() => [
+        cartLine(p: product(id: 'a', stock: 0, shippingFee: 'free'), v: variant(size: 'M', stock: 3)),
+        cartLine(p: product(id: 'a', stock: 0, shippingFee: 'free'), v: variant(size: 'L', stock: 3)),
+      ];
+
   group('checkout needs a selection (TC-079)', () {
     testWidgets('every line starts selected, and the checkout button is on', (tester) async {
       await pumpCart(tester, [a(), b()]);
@@ -153,23 +159,37 @@ void main() {
       expect(find.text('1 item selected'), findsOneWidget);
     });
 
-    // KNOWN DEFECT (found while writing these tests, 2026-11-30). The screen keeps its selection in a set of
-    // product ids (`_selected`), but the bloc keeps it per line (product id and variant). Two variants of one
-    // product are two lines with one id, so unchecking one of them is written to the bloc and the server
-    // (that line false, the other true) and then the screen copies the lines back into the id set, where the
-    // last line wins. The box stays checked, the count still says 2, and checkout sends the product id.
-    // Un-skip when the screen's selection is per line.
-    testWidgets('one variant of a product can be unchecked while the other stays checked', skip: true,
-        (tester) async {
-      await pumpCart(tester, [
-        cartLine(p: product(id: 'a', stock: 0, shippingFee: 'free'), v: variant(size: 'M', stock: 3)),
-        cartLine(p: product(id: 'a', stock: 0, shippingFee: 'free'), v: variant(size: 'L', stock: 3)),
-      ]);
+    // Fixed 2026-11-30: the screen kept its selection by product id while the bloc keeps it per line, so
+    // unchecking one variant of a product snapped back. The selection is now by line key (CartItemEntity.lineKey).
+    testWidgets('one variant of a product can be unchecked while the other stays checked', (tester) async {
+      await pumpCart(tester, twoVariantsOfA());
 
       await tapBox(tester, 1); // the Size: M line
 
       expect([boxValue(tester, 1), boxValue(tester, 2)], [false, true]);
       expect(find.text('1 item selected'), findsOneWidget);
+      expect(server.map((i) => i.isSelected), [false, true]);
+    });
+
+    testWidgets('the seller box covers both variants, and unchecking one variant puts it in between', (tester) async {
+      await pumpCart(tester, twoVariantsOfA());
+
+      await tapBox(tester, 2); // the Size: L line
+      expect(boxValue(tester, 0), isNull);
+
+      await tapBox(tester, 0); // from in-between: check everything
+      expect([boxValue(tester, 1), boxValue(tester, 2)], [true, true]);
+    });
+
+    testWidgets('a plain line and a variant line of the same product are selected separately', (tester) async {
+      await pumpCart(tester, [
+        cartLine(p: product(id: 'a', stock: 5, shippingFee: 'free')),
+        cartLine(p: product(id: 'a', stock: 0, shippingFee: 'free'), v: variant(size: 'M', stock: 3)),
+      ]);
+
+      await tapBox(tester, 1); // the plain line
+
+      expect([boxValue(tester, 1), boxValue(tester, 2)], [false, true]);
     });
 
     testWidgets('the selection is saved to the server, so another device sees it', (tester) async {
@@ -265,18 +285,42 @@ void main() {
       expect(summary(tester, AppStrings.totalPayment), '\$86.40'); // 80 + 6.40 tax
     });
 
-    // KNOWN DEFECT (found while writing this test, 2026-11-30). A product can have no shippingFee, and the
-    // backend then charges the default $9.99. The cart marks that seller's shipping as unknown (-1) but the
-    // overall summary adds up only the known fees, gets 0 and prints "FREE", so the "Total Payment*" and
-    // "Excl. shipping" lines in _OrderSummary can never show. The per-seller card (multi-seller carts only)
-    // does say "At checkout". Un-skip when the overall summary shows the unknown shipping.
+    // Fixed 2026-11-30: a product can have no shippingFee and the backend then charges the default $9.99. The
+    // cart marked that shipping as unknown, but the overall summary added only the known fees and printed
+    // "FREE". It now says "At checkout" and marks the total as excluding shipping.
     testWidgets('a seller with no shipping set shows "At checkout" and marks the total as excluding shipping',
-        skip: true, (tester) async {
+        (tester) async {
       await pumpCart(tester, [cartLine(p: product(id: 'a', price: 10))]);
 
       expect(summary(tester, AppStrings.shipping), 'At checkout');
       expect(find.text('Total Payment*'), findsOneWidget);
       expect(find.textContaining('Excl. shipping'), findsOneWidget);
+      expect(summary(tester, 'Total Payment*'), '\$10.80');
+    });
+
+    testWidgets('when every seller has shipping set there is no asterisk and no footnote', (tester) async {
+      await pumpCart(tester, [a()]);
+
+      expect(find.text('Total Payment*'), findsNothing);
+      expect(find.textContaining('Excl. shipping'), findsNothing);
+    });
+
+    testWidgets('one seller with no shipping set is enough: "At checkout", and the total keeps the known fees',
+        (tester) async {
+      // Seller one ships free; seller two has not set shipping.
+      await pumpCart(tester, [a(), cartLine(p: product(id: 'c', price: 30, sellerId: 's2', sellerName: 'Shop Two'))]);
+
+      expect(summary(tester, AppStrings.shipping), 'At checkout');
+      expect(summary(tester, 'Total Payment*'), '\$43.20'); // 10 + 30, plus 8% tax, no shipping yet
+    });
+
+    testWidgets('unchecking the seller whose shipping is unknown brings back the plain total', (tester) async {
+      await pumpCart(tester, [a(), cartLine(p: product(id: 'c', price: 30, sellerId: 's2', sellerName: 'Shop Two'))]);
+
+      await tapBox(tester, 2); // seller two's box
+
+      expect(summary(tester, AppStrings.shipping), AppStrings.freeShipping);
+      expect(find.text('Total Payment*'), findsNothing);
     });
   });
 
@@ -293,6 +337,16 @@ void main() {
       expect(extra['selected'], {'a', 'c'});
       expect(extra['deliverySelections'], isEmpty);
       expect(extra['voucherSelections'], isEmpty);
+    });
+
+    testWidgets('sends the key of the checked variant line only, not the whole product', (tester) async {
+      await pumpCart(tester, twoVariantsOfA());
+      await tapBox(tester, 1); // uncheck Size: M
+
+      await tester.tap(find.byKey(keys.cart.checkoutButton));
+      await tester.pumpAndSettle();
+
+      expect((checkoutExtra! as Map)['selected'], {'a|Size: L'});
     });
 
     testWidgets('reloads the cart first, so a line the server dropped is not sent', (tester) async {

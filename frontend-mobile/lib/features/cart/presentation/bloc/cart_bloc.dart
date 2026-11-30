@@ -113,7 +113,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _onCheckedOut(
       CartItemsCheckedOut event, Emitter<CartState> emit) async {
     final remaining =
-        state.items.where((i) => !event.productIds.contains(i.product.id)).toList();
+        state.items.where((i) => !event.lineKeys.contains(i.lineKey)).toList();
     emit(state.copyWith(items: remaining));
     _syncInBackground(remaining);
   }

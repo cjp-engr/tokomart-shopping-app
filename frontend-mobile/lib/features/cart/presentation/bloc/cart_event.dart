@@ -51,13 +51,14 @@ final class CartItemSelectionChanged extends CartEvent {
 
 final class CartCleared extends CartEvent {}
 
-/// Remove only the given product IDs (checked-out items), keep the rest.
+/// Remove only the given lines (checked-out items), keep the rest. Lines are identified by
+/// [CartItemEntity.lineKey]: the product id, plus the variant label for a variant line.
 final class CartItemsCheckedOut extends CartEvent {
-  final Set<String> productIds;
-  CartItemsCheckedOut(this.productIds);
+  final Set<String> lineKeys;
+  CartItemsCheckedOut(this.lineKeys);
 
   @override
-  List<Object?> get props => [productIds];
+  List<Object?> get props => [lineKeys];
 }
 
 /// Internal: replace state after a successful server sync.
