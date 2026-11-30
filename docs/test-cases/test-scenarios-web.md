@@ -445,7 +445,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 **Expected Results**:
 - Error toast or button disabled; no cart add
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-PRC-10  
 **Business Rule**: §2 Variant pricing  
 **Selectors/API**: `add-to-cart-btn`  
 **Suggested Layer**: E2E Web  

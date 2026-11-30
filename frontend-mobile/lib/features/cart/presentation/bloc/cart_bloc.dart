@@ -86,6 +86,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
     final updated = state.items.map((i) {
       if (!_matches(i, event.productId, event.variantLabel)) return i;
+      // A sold-out line has no valid quantity to clamp to (clamp(1, 0) throws), so leave it as it is.
+      if (i.effectiveStock <= 0) return i;
       return i.copyWith(
         quantity: event.quantity.clamp(1, i.effectiveStock),
       );

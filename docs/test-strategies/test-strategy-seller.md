@@ -43,7 +43,7 @@ Role = Seller or Both across web, mobile and API. Counts are recomputed from the
 | TC-090 | E2E | Patrol | `seller/product_wizard_test.dart` | M3 |
 | TC-091 | E2E | Patrol | `seller/product_wizard_test.dart` | M3 |
 | TC-092 | E2E | Patrol | `seller/orders_test.dart` | M3 |
-| TC-610 | E2E | Patrol | `catalog_test.dart` | M4 |
+| TC-610 | Integration | Vitest (integration) | `catalog_test.dart` | M4 |
 
 ---
 
@@ -69,12 +69,12 @@ Role = Seller or Both across web, mobile and API. Counts are recomputed from the
 | TC-615 | View simple product in dashboard (Read) | E2E Patrol | M4 |
 | TC-616 | Edit simple product from dashboard (Update) | E2E Patrol | M4 |
 | TC-617 | Delete simple product from dashboard (Delete) | E2E Patrol | M4 |
-| TC-618 | View variant product in dashboard (Read) | E2E Patrol | M4 |
+| TC-618 | View variant product in dashboard (Read) | Trim | — |
 | TC-619 | Edit variant product from dashboard (Update) | E2E Patrol | M4 |
-| TC-620 | Delete variant product from dashboard (Delete) | E2E Patrol | M4 |
-| TC-601 | Wizard step count parity (6) | E2E Patrol | M6 |
-| TC-094 | Preview as buyer (`hideEdit=1`) | E2E Patrol | M6 |
-| TC-610 | Own products hidden | E2E Patrol | M4 |
+| TC-620 | Delete variant product from dashboard (Delete) | Trim | — |
+| TC-601 | Wizard step count parity (6) | Trim | — |
+| TC-094 | Preview as buyer (`hideEdit=1`) | Component | flutter_test (widget) |
+| TC-610 | Own products hidden | Integration | Vitest (integration) |
 
 ---
 
@@ -106,15 +106,15 @@ Role = Seller or Both across web, mobile and API. Counts are recomputed from the
 | TC-615 | E2E | Patrol | P1 |
 | TC-616 | E2E | Patrol | P1 |
 | TC-617 | E2E | Patrol | P1 |
-| TC-618 | E2E | Patrol | P1 |
+| TC-618 | Trim | — | P1 |
 | TC-619 | E2E | Patrol | P1 |
-| TC-620 | E2E | Patrol | P1 |
+| TC-620 | Trim | — | P1 |
 | TC-092 | E2E | Patrol | P0 |
 | TC-093 | E2E | Patrol | P1 |
-| TC-094 | E2E | Patrol | P2 |
-| TC-601 | E2E | Patrol | P2 |
+| TC-094 | Component | flutter_test (widget) | P2 |
+| TC-601 | Trim | — | P2 |
 | TC-605 | Manual | Manual/Patrol | P2 |
-| TC-610 | E2E | Patrol | P1 |
+| TC-610 | Integration | Vitest (integration) | P1 |
 
 ## Added 2026-10-24 to 2026-10-27 — Seller scenarios (68, all platforms)
 
@@ -137,7 +137,7 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 | TC-165 | Seller rejects a refund request with a required explanation | Integration | Vitest (integration) | P1 |
 | TC-170 | Seller Return/Refund tab groups requests and shows a badge | Component | Vitest + RTL | P2 |
 | TC-171 | Offline banner appears when the connection drops | Component | Vitest + RTL | P2 |
-| TC-182 | Seller accepts a pending card order (mobile) | Multi | flutter_test + Patrol | P0 |
+| TC-182 | Seller accepts a pending card order (mobile) | E2E | Patrol | P0 |
 | TC-183 | Seller cancels a pending order with a required reason (mobile) | Component | flutter_test (widget) | P0 |
 | TC-184 | Cancel is hidden when the seller may not cancel (mobile) | Component | flutter_test | P2 |
 | TC-186 | Seller approves or rejects a refund request (mobile) | Component | flutter_test (widget) | P0 |

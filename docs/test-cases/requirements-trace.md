@@ -10,12 +10,12 @@
 
 | | Count |
 |---|---|
-| Requirements | 143 |
-| Requirements with at least one test case | 119 |
+| Requirements | 147 |
+| Requirements with at least one test case | 123 |
 | Requirements with no test case | 24 |
 | Test case records | 348 (346 active, 2 aliases) |
-| Active test cases mapped to at least one requirement | 321 |
-| Active test cases with no requirement yet | 25 |
+| Active test cases mapped to at least one requirement | 330 |
+| Active test cases with no requirement yet | 16 |
 
 Aliases are not mapped: TC-060 is an alias of TC-008, and TC-613 is an alias of TC-102.
 
@@ -54,6 +54,7 @@ Aliases are not mapped: TC-060 is an alias of TC-008, and TC-613 is an alias of 
 | REQ-CAT-08 | Product details show seller name and avatar, price, discount, variants and shipping settings. | **none** |
 | REQ-CAT-09 | A search with no matches is not an error. | TC-040 |
 | REQ-CAT-10 | A seller does not see their own products in the buyer catalog. | TC-015, TC-610 |
+| REQ-CAT-11 | The mobile product list loads 20 products at a time. | TC-621, TC-622, TC-623, TC-624 |
 
 ### 3. Pricing & discounts
 
@@ -68,6 +69,7 @@ Aliases are not mapped: TC-060 is an alias of TC-008, and TC-613 is an alias of 
 | REQ-PRC-07 | Card amounts are rounded once, to the nearest cent, when converted to Stripe's smallest unit. | **none** |
 | REQ-PRC-08 | A discounted product shows the original price struck through next to the discounted price. | TC-012, TC-609 |
 | REQ-PRC-09 | Order cards and order details show the order's stored `total`, not a total recalculated from its lines. | TC-039 |
+| REQ-PRC-10 | A variant product cannot be added to the cart until every option is chosen. | TC-014, TC-102 |
 
 ### 4. Stock
 
@@ -94,6 +96,7 @@ Aliases are not mapped: TC-060 is an alias of TC-008, and TC-613 is an alias of 
 | REQ-CART-07 | Ordered lines leave the server cart and the other lines stay. | TC-261 |
 | REQ-CART-08 | After login or signup the cart is loaded from the server. | TC-006, TC-607 |
 | REQ-CART-09 | Logging out clears the local cart only; the server cart stays. | **none** |
+| REQ-CART-10 | On mobile the cart opens from the cart button on the products screen and from the product page. | TC-073 |
 
 ### 6. Coupons
 
@@ -208,6 +211,7 @@ Aliases are not mapped: TC-060 is an alias of TC-008, and TC-613 is an alias of 
 | REQ-SEL-06 | The product wizard has six steps on web and on mobile: Basic Info, Pricing, Description, Images,… | TC-042, TC-043, TC-061, TC-064, TC-090, TC-091, TC-601 |
 | REQ-SEL-07 | A seller can preview their own product as a buyer would see it. | TC-045, TC-094, TC-121 |
 | REQ-SEL-08 | Product, variant and avatar images are uploaded to Cloudinary. | **none** |
+| REQ-SEL-09 | On mobile the seller dashboard lists the seller's own products, and opening one shows its details. | TC-615, TC-618 |
 
 ### 14. Profile, addresses & social
 
@@ -313,7 +317,6 @@ These cases describe behaviour that has no `REQ-*` entry. Most are UI behaviour 
 
 | Test case | Platform | Title | Why there is no requirement |
 |---|---|---|---|
-| TC-014 | Web | Add to cart blocked when variant not selected | A variant product cannot be added to the cart before a variant is chosen (UI guard; not yet checked in code). |
 | TC-029 | Web | Checkout blocked with missing address fields | Required checkout address fields on web (UI validation; not yet checked in code). |
 | TC-122 | Web | Seller views product list on My Products page | Seller product list on the My Products page (UI; the API call is not yet a requirement). |
 | TC-123 | Web | Products page — navigate to next page loads different products | Web products page pagination behaviour (UI; not yet checked in code). |
@@ -329,14 +332,6 @@ These cases describe behaviour that has no `REQ-*` entry. Most are UI behaviour 
 | TC-500 | Web | The Stripe card field renders on the payment step | The Stripe card field renders on the payment step (UI). |
 | TC-225 | API | A refund does not undo fulfillment | A refund does not undo fulfilment (the order stays delivered); not yet checked in code. |
 | TC-276 | API | A seller cannot review their own product | Expected rule is not in the code: see Open question 15. |
-| TC-073 | Mobile | Open cart from products screen (S2 smoke) | Opening the cart from the products screen (navigation). |
-| TC-102 | Mobile | Add to cart blocked without variant — mobile guard (Patrol) | Same guard on mobile (UI; not yet checked in code). |
-| TC-615 | Mobile | Seller views simple product in seller dashboard (mobile Read) | Mobile seller dashboard lists a simple product (UI read). |
-| TC-618 | Mobile | Seller views variant product in dashboard (mobile Read) | Mobile seller dashboard lists a variant product (UI read). |
-| TC-621 | Mobile | Initial product list loads first 20 products | Mobile seller product list loads 20 at a time and fetches more on scroll (UI; not yet checked in code). |
-| TC-622 | Mobile | Scrolling to the bottom loads more products | Mobile seller product list loads 20 at a time and fetches more on scroll (UI; not yet checked in code). |
-| TC-623 | Mobile | Loading spinner visible while fetching more products | Mobile seller product list loads 20 at a time and fetches more on scroll (UI; not yet checked in code). |
-| TC-624 | Mobile | No further fetch when all products are loaded | Mobile seller product list loads 20 at a time and fetches more on scroll (UI; not yet checked in code). |
 | TC-604 | Mobile | Notifications bell is UI stub (no-op) | Notifications bell is a stub with no behaviour. |
 
 ## Differences between the test cases and the code

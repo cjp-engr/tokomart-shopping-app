@@ -41,24 +41,24 @@
 |----|----------|-------------|------|----------|--------|-----------|
 | TC-067 | Mobile login smoke | E2E | Patrol | P0 | `login_test.dart`, `keys.auth.*`, `keys.products.*` | **Exists** |
 | TC-068 | Auth gate redirect | E2E | Patrol | P0 | `app_router.dart` redirect | No guest browse |
-| TC-069 | Redirect from login when authed | E2E | Patrol | P1 | `products_homeScreen` | Auth guard |
-| TC-070 | Mobile signup | E2E | Patrol | P1 | `POST /api/auth/signup` | 6-char password OK |
-| TC-071 | Mobile logout | E2E | Patrol | P1 | Profile sign-out | Session clear |
-| TC-607 | Cart restored on re-login | E2E | Patrol | P1 | `GET /api/cart` | Server sync |
+| TC-069 | Redirect from login when authed | Unit | flutter test | P1 | `products_homeScreen` | Auth guard |
+| TC-070 | Mobile signup | Component | flutter_test (widget) | P1 | `POST /api/auth/signup` | 6-char password OK |
+| TC-071 | Mobile logout | Unit | flutter test | P1 | Profile sign-out | Session clear |
+| TC-607 | Cart restored on re-login | Unit | flutter test | P1 | `GET /api/cart` | Server sync |
 | TC-072 | Browse products home | E2E | Patrol | P0 | `products_homeScreen` | S2 browse |
-| TC-073 | Open cart from products | E2E | Patrol | P0 | `AppStrings.openCart` | S2 cart — key needed |
-| TC-074 | Search products | E2E | Patrol | P1 | `products_searchField` | Search |
-| TC-075 | Filter by category | E2E | Patrol | P1 | Category chips | Filter — keys needed |
-| TC-076 | Variant + add to cart | E2E | Patrol | P0 | `/products/:id` | P0 buyer path |
-| TC-609 | Sale strikethrough | E2E | Patrol | P1 | Price widgets | UI display |
-| TC-608 | Buyer sees seller listing | E2E | Patrol | P0 | `products_homeScreen` | Catalog visibility |
-| TC-610 | Own products hidden | E2E | Patrol | P1 | `GET /api/products` | Listing rule |
-| TC-077 | Cart add/update/remove | E2E | Patrol | P0 | `cart_screen.dart` | Cart ops |
+| TC-073 | Open cart from products | Trim | — | P0 | `AppStrings.openCart` | S2 cart — key needed |
+| TC-074 | Search products | Integration | Vitest (integration) | P1 | `products_searchField` | Search |
+| TC-075 | Filter by category | Integration | Vitest (integration) | P1 | Category chips | Filter — keys needed |
+| TC-076 | Variant + add to cart | Trim | — | P0 | `/products/:id` | P0 buyer path |
+| TC-609 | Sale strikethrough | Component | flutter_test (widget) | P1 | Price widgets | UI display |
+| TC-608 | Buyer sees seller listing | Trim | — | P0 | `products_homeScreen` | Catalog visibility |
+| TC-610 | Own products hidden | Integration | Vitest (integration) | P1 | `GET /api/products` | Listing rule |
+| TC-077 | Cart add/update/remove | Unit | flutter test | P0 | `cart_screen.dart` | Cart ops |
 | TC-078 | **Cart checkbox subset** | E2E | Patrol | P0 | Checkbox + `extra['selected']` | Mobile-only critical |
-| TC-079 | Checkout disabled — zero selected | E2E | Patrol | P1 | `selectedCount == 0` | Negative |
-| TC-080 | Select all / deselect all | E2E | Patrol | P2 | Header checkbox | Edge |
-| TC-081 | Per-seller delivery | E2E | Patrol | P0 | `extra['deliverySelections']` | Multi-seller |
-| TC-082 | Voucher via route extra | E2E | Patrol | P1 | `extra['voucherSelections']` | Coupon UI |
+| TC-079 | Checkout disabled — zero selected | Component | flutter_test (widget) | P1 | `selectedCount == 0` | Negative |
+| TC-080 | Select all / deselect all | Component | flutter_test (widget) | P2 | Header checkbox | Edge |
+| TC-081 | Per-seller delivery | Unit | flutter test | P0 | `extra['deliverySelections']` | Multi-seller |
+| TC-082 | Voucher via route extra | Unit | flutter test | P1 | `extra['voucherSelections']` | Coupon UI |
 | TC-095 | **COD checkout** | E2E | Patrol | P0 | `CheckoutScreen` | P0 checkout smoke |
 | TC-101 | **COD checkout — variant product** | E2E | Patrol | P0 | `products_variantValue_*` | Variant path smoke |
 | TC-083 | E2E | Patrol | Patrol + API | P0 | `POST /api/orders` + checkout | S4 mobile |
@@ -67,37 +67,37 @@
 | TC-103 | New card checkout — variant | Trim | — | P1 | `products_variantValue_*` + card entry | Variant + new card |
 | TC-104 | Saved card checkout — variant | Trim | — | P1 | `products_variantValue_*` + saved card | Variant + saved card |
 | TC-084 | Order history + detail | Component | flutter_test (widget) | P1 | `/orders`, `/orders/:id` | Buyer orders |
-| TC-085 | Confirm receipt | E2E | Patrol | P1 | Confirm action | Post-shipped |
-| TC-612 | Invalid login | E2E | Patrol | P1 | `auth_loginButton` | Error UX |
+| TC-085 | Confirm receipt | Integration | Vitest (integration) | P1 | Confirm action | Post-shipped |
+| TC-612 | Invalid login | Unit | flutter test | P1 | `auth_loginButton` | Error UX |
 | TC-613 | Variant required | E2E | Patrol | P1 | Product detail | Validation |
-| TC-614 | Qty stock cap | E2E | Patrol | P1 | Qty increment | Stock cap |
-| TC-086 | **Wishlist add/remove** | E2E | Patrol | P1 | `WishlistBloc`, `/wishlist` | Mobile-only |
-| TC-087 | Wishlist clear all | E2E | Patrol | P2 | `WishlistCleared` | In-memory |
-| TC-088 | Follow/unfollow seller | E2E | Patrol | P2 | `/seller-profile/:sellerId` | Social |
+| TC-614 | Qty stock cap | Unit | flutter test | P1 | Qty increment | Stock cap |
+| TC-086 | **Wishlist add/remove** | Unit | flutter test | P1 | `WishlistBloc`, `/wishlist` | Mobile-only |
+| TC-087 | Wishlist clear all | Unit | flutter test | P2 | `WishlistCleared` | In-memory |
+| TC-088 | Follow/unfollow seller | Unit | flutter test | P2 | `/seller-profile/:sellerId` | Social |
 | TC-089 | Become seller | E2E | Patrol | P0 | Seller promotion API | S3 mobile |
 | TC-090 | **Simple 6-step wizard** | E2E | Patrol | P0 | `/seller/add` | S3 mobile |
 | TC-091 | **Variant 6-step wizard** | E2E | Patrol | P0 | Variants inside the Pricing step | Variant listing |
 | TC-615 | Seller views simple product (Read) | E2E | Patrol | P1 | `keys.seller.productTile(id)` (exists) | Parity TC-045 (divergent) |
 | TC-616 | Seller edits simple product (Update) | E2E | Patrol | P1 | `keys.seller.editProductButton(id)` (exists) | Parity TC-044 (divergent) |
 | TC-617 | Seller deletes simple product (Delete) | E2E | Patrol | P1 | `keys.seller.deleteProductButton(id)` (exists) | Parity TC-046 (both) |
-| TC-618 | Seller views variant product (Read) | E2E | Patrol | P1 | `keys.seller.productTile(id)` (exists); `SellerApiClient.createVariantProduct()` — **method missing** | Divergent (no web equivalent) |
+| TC-618 | Seller views variant product (Read) | Trim | — | P1 | `keys.seller.productTile(id)` (exists); `SellerApiClient.createVariantProduct()` — **method missing** | Divergent (no web equivalent) |
 | TC-619 | Seller edits variant product (Update) | E2E | Patrol | P1 | `keys.seller.editProductButton(id)` (exists); `keys.seller.wizardVariantPriceField(label)` (exists) | Parity TC-120 (both) |
-| TC-620 | Seller deletes variant product (Delete) | E2E | Patrol | P1 | `keys.seller.deleteProductButton(id)` (exists) | Parity TC-046 (both) |
-| TC-621 | Initial product list loads 20 products | E2E | Patrol | P1 | `keys.products.productList` | Divergent (web: TC-123) |
-| TC-622 | Scroll to bottom loads more products | E2E | Patrol | P1 | `keys.products.productList` | Divergent (web: TC-123) |
-| TC-623 | Loading spinner visible while fetching more | E2E | Patrol | P1 | `keys.products.loadMoreSpinner` — **key may be missing** | Divergent |
-| TC-624 | No fetch when all products loaded | E2E | Patrol | P1 | `keys.products.loadMoreSpinner` (absent check) | Divergent |
+| TC-620 | Seller deletes variant product (Delete) | Trim | — | P1 | `keys.seller.deleteProductButton(id)` (exists) | Parity TC-046 (both) |
+| TC-621 | Initial product list loads 20 products | Unit | flutter test | P1 | `keys.products.productList` | Divergent (web: TC-123) |
+| TC-622 | Scroll to bottom loads more products | Component | flutter_test (widget) | P1 | `keys.products.productList` | Divergent (web: TC-123) |
+| TC-623 | Loading spinner visible while fetching more | Component | flutter_test (widget) | P1 | `keys.products.loadMoreSpinner` — **key may be missing** | Divergent |
+| TC-624 | No fetch when all products loaded | Unit | flutter test | P1 | `keys.products.loadMoreSpinner` (absent check) | Divergent |
 | TC-092 | Seller order pipeline | E2E | Patrol | P0 | `/seller?tab=orders` | Seller smoke |
 | TC-093 | Seller voucher CRUD | E2E | Patrol | P1 | `/seller?tab=vouchers` | Coupon E2E |
-| TC-094 | Preview as buyer | E2E | Patrol | P2 | `?hideEdit=1` | vs web TC-045 |
-| TC-611 | Buyer blocked seller routes | Multi | Patrol + API | P0 | `GET /api/seller/*` → 403 | Security |
-| TC-600 | Auth gate vs web guest | E2E | Patrol | P1 | Cold launch | Parity doc |
-| TC-601 | Wizard step count (6) | E2E | Patrol | P2 | `_WizardStepper` | vs TC-061 |
-| TC-602 | Checkbox parity | E2E | Patrol | P2 | TC-078 | vs TC-063 |
+| TC-094 | Preview as buyer | Component | flutter_test (widget) | P2 | `?hideEdit=1` | vs web TC-045 |
+| TC-611 | Buyer blocked seller routes | Unit | flutter test | P0 | `GET /api/seller/*` → 403 | Security |
+| TC-600 | Auth gate vs web guest | Trim | — | P1 | Cold launch | Parity doc |
+| TC-601 | Wizard step count (6) | Trim | — | P2 | `_WizardStepper` | vs TC-061 |
+| TC-602 | Checkbox parity | Trim | — | P2 | TC-078 | vs TC-063 |
 | TC-603 | Wishlist in-memory | Blocked | — | P3 | No API | No persistence test |
 | TC-604 | Notifications bell stub | Manual | Manual | P3 | `onPressed: () {}` | No-op UI |
 | TC-605 | Seller order notification | Manual | Manual/Patrol | P2 | `NotificationService` | Native + poll |
-| TC-606 | 6-char password signup | E2E | Patrol | P2 | Signup form | vs TC-004 |
+| TC-606 | 6-char password signup | Trim | — | P2 | Signup form | vs TC-004 |
 
 ---
 
@@ -192,18 +192,18 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 
 | ID | Scenario | Final layer | Tool | Priority |
 |----|----------|-------------|------|----------|
-| TC-102 | Add to cart blocked without variant — mobile guard (Patrol) | E2E | Patrol | P1 |
-| TC-172 | Save a new address at checkout (mobile) | E2E | Patrol | P1 |
-| TC-173 | Edit a saved address (mobile) | E2E | Patrol | P1 |
-| TC-174 | Deleting a saved address asks for confirmation (mobile) | E2E | Patrol | P2 |
-| TC-175 | Payment Methods screen — list, set default, delete a card (mobile) | E2E | Patrol | P1 |
-| TC-176 | Card checkout reserves the amount and explains it (mobile) | Multi | flutter_test + Patrol | P0 |
+| TC-102 | Add to cart blocked without variant — mobile guard (Patrol) | Component | flutter_test (widget) | P1 |
+| TC-172 | Save a new address at checkout (mobile) | Component | flutter_test (widget) | P1 |
+| TC-173 | Edit a saved address (mobile) | Component | flutter_test (widget) | P1 |
+| TC-174 | Deleting a saved address asks for confirmation (mobile) | Component | flutter_test (widget) | P2 |
+| TC-175 | Payment Methods screen — list, set default, delete a card (mobile) | Component | flutter_test (widget) | P1 |
+| TC-176 | Card checkout reserves the amount and explains it (mobile) | Component | flutter_test (widget) | P0 |
 | TC-177 | Declined card places no order (mobile) | Integration | Vitest (integration) | P1 |
 | TC-178 | 3-D Secure card on mobile | Manual | Manual | P1 |
 | TC-179 | Buyer order detail shows payment notices (mobile) | Component | flutter_test | P1 |
 | TC-180 | Buyer cancels a pending order (mobile) | E2E | Patrol | P0 |
 | TC-181 | No cancel after the seller accepts (mobile) | Component | flutter_test | P2 |
-| TC-182 | Seller accepts a pending card order (mobile) | Multi | flutter_test + Patrol | P0 |
+| TC-182 | Seller accepts a pending card order (mobile) | E2E | Patrol | P0 |
 | TC-183 | Seller cancels a pending order with a required reason (mobile) | Component | flutter_test (widget) | P0 |
 | TC-184 | Cancel is hidden when the seller may not cancel (mobile) | Component | flutter_test | P2 |
 | TC-185 | Buyer requests a refund for a delivered order (mobile) | Component | flutter_test (widget) | P0 |
@@ -211,11 +211,11 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 | TC-187 | Return/Refund tab and Complete tab behaviour (mobile) | Component | flutter_test | P1 |
 | TC-188 | Offline banner (mobile) | Component | flutter_test + Manual | P2 |
 | TC-189 | Interrupted card checkout resumes (mobile) | Integration | Vitest (integration) | P2 |
-| TC-401 | An order the seller never accepted shows "Reservation released" (mobile) | E2E | Patrol | P2 |
-| TC-621 | Initial product list loads first 20 products | E2E | Patrol | P1 |
-| TC-622 | Scrolling to the bottom loads more products | E2E | Patrol | P1 |
-| TC-623 | Loading spinner visible while fetching more products | E2E | Patrol | P1 |
-| TC-624 | No further fetch when all products are loaded | E2E | Patrol | P1 |
+| TC-401 | An order the seller never accepted shows "Reservation released" (mobile) | Component | flutter_test (widget) | P2 |
+| TC-621 | Initial product list loads first 20 products | Unit | flutter test | P1 |
+| TC-622 | Scrolling to the bottom loads more products | Component | flutter_test (widget) | P1 |
+| TC-623 | Loading spinner visible while fetching more products | Component | flutter_test (widget) | P1 |
+| TC-624 | No further fetch when all products are loaded | Unit | flutter test | P1 |
 
 ### Added 2026-11-28
 

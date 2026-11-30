@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
-import '../features/auth/presentation/bloc/auth_state.dart';
+import 'auth_redirect.dart';
 import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/signup_screen.dart';
 import '../features/products/presentation/screens/products_screen.dart';
@@ -36,21 +36,8 @@ GoRouter createRouter(AuthBloc authBloc,
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/',
     debugLogDiagnostics: false,
-    redirect: (context, state) {
-      final authState = authBloc.state;
-      final isAuthRoute = state.matchedLocation.startsWith('/login') ||
-          state.matchedLocation.startsWith('/signup');
-
-      if (authState.status == AuthStatus.initial) return null;
-
-      if (authState.status == AuthStatus.unauthenticated && !isAuthRoute) {
-        return '/login';
-      }
-      if (authState.status == AuthStatus.authenticated && isAuthRoute) {
-        return '/';
-      }
-      return null;
-    },
+    redirect: (context, state) =>
+        authRedirect(authBloc.state.status, state.matchedLocation),
     refreshListenable: GoRouterRefreshStream(authBloc.stream),
     routes: [
       // Auth routes (no shell)
