@@ -13,6 +13,8 @@ ProductEntity product({
   String? sellerId = 's1',
   String? sellerName = 'Shop One',
   String? shippingFee,
+  List<ProductVariantAttribute> variantAttributes = const [],
+  List<ProductVariant> variants = const [],
 }) =>
     ProductEntity(
       id: id,
@@ -29,17 +31,21 @@ ProductEntity product({
       sellerId: sellerId,
       sellerName: sellerName,
       shippingFee: shippingFee,
+      variantAttributes: variantAttributes,
+      variants: variants,
     );
 
+/// A variant. By default it has one attribute, Size; pass `attributes` for others (for example Size and Color).
 ProductVariant variant({
   String size = 'M',
+  Map<String, String>? attributes,
   double price = 30,
   int stock = 3,
   double? discount,
 }) =>
     ProductVariant(
-      variantId: 'v-$size',
-      attributes: {'Size': size},
+      variantId: 'v-${attributes?.values.join('-') ?? size}',
+      attributes: attributes ?? {'Size': size},
       price: price,
       stock: stock,
       discount: discount,
