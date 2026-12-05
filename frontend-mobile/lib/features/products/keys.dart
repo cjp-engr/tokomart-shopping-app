@@ -8,6 +8,7 @@ class ProductsKeys {
   final addToCartButton = const _ProductsKey('addToCartButton');
   final cartIconButton = const _ProductsKey('cartIconButton');
   final homeScreen = const _ProductsKey('homeScreen');
+  final loadMoreSpinner = const _ProductsKey('loadMoreSpinner');
   final productDetailCartIconButton =
       const _ProductsKey('productDetailCartIconButton');
   // ignore: library_private_types_in_public_api

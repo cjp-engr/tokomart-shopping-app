@@ -833,6 +833,7 @@ class _AddressSectionState extends State<_AddressSection> {
                   Material(
                     color: Colors.transparent,
                     child: InkWell(
+                      key: keys.orders.checkoutSaveAddressToggle,
                       onTap: () => setState(() => _saveAddress = !_saveAddress),
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(

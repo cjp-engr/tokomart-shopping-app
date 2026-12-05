@@ -9,6 +9,7 @@ class OrdersKeys {
   final cashOnDeliveryNotice = const _OrdersKey('cashOnDeliveryNotice');
   final checkoutCityField = const _OrdersKey('checkoutCityField');
   final checkoutNewAddressOption = const _OrdersKey('checkoutNewAddressOption');
+  final checkoutSaveAddressToggle = const _OrdersKey('checkoutSaveAddressToggle');
   final checkoutStateField = const _OrdersKey('checkoutStateField');
   final checkoutStreetField = const _OrdersKey('checkoutStreetField');
   final checkoutZipField = const _OrdersKey('checkoutZipField');

@@ -947,6 +947,8 @@ class _SavedAddressListState extends State<_SavedAddressList> {
     _cityCtrl.text = existing?.city ?? '';
     _stateCtrl.text = existing?.state ?? '';
     _zipCtrl.text = existing?.zipCode ?? '';
+    final formKey = GlobalKey<FormState>();
+    String? required(String? v) => v == null || v.trim().isEmpty ? 'Required' : null;
 
     showModalBottomSheet(
       context: context,
@@ -961,7 +963,9 @@ class _SavedAddressListState extends State<_SavedAddressList> {
           top: AppSizes.md,
           bottom: MediaQuery.of(ctx).viewInsets.bottom + AppSizes.md,
         ),
-        child: Column(
+        child: Form(
+          key: formKey,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -981,10 +985,11 @@ class _SavedAddressListState extends State<_SavedAddressList> {
               controller: _streetCtrl,
               prefixIcon: Icons.home_outlined,
               keyboardType: TextInputType.streetAddress,
+              validator: required,
             ),
             const SizedBox(height: AppSizes.xs),
-            Row(children: [
-              Expanded(child: AppTextField(label: AppStrings.city, controller: _cityCtrl)),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: AppTextField(label: AppStrings.city, controller: _cityCtrl, validator: required)),
               const SizedBox(width: AppSizes.sm),
               Expanded(child: AppTextField(label: AppStrings.state, controller: _stateCtrl)),
             ]),
@@ -1001,7 +1006,7 @@ class _SavedAddressListState extends State<_SavedAddressList> {
                 label: AppStrings.saveAddress,
                 loading: s.status == AuthStatus.loading,
                 onPressed: () {
-                  if (_streetCtrl.text.trim().isEmpty || _cityCtrl.text.trim().isEmpty) return;
+                  if (!formKey.currentState!.validate()) return;
                   final payload = {
                     'label': _labelCtrl.text.trim().isNotEmpty ? _labelCtrl.text.trim() : 'Home',
                     'street': _streetCtrl.text.trim(),
@@ -1020,6 +1025,7 @@ class _SavedAddressListState extends State<_SavedAddressList> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

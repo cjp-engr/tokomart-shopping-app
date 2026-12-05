@@ -17,6 +17,12 @@ class PaymentMethodsScreen extends StatefulWidget {
 }
 
 class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
+  // What the buyer asked for (set a default, delete) and has not had an answer to yet: the message to show
+  // when the server says yes, and whether a refusal should keep the list on screen.
+  String? _successMessage;
+  bool _actionInFlight = false;
+  List<SavedPaymentMethod> _lastMethods = const [];
+
   @override
   void initState() {
     super.initState();
@@ -33,24 +39,46 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
         ),
         title: const Text(AppStrings.paymentMethods),
       ),
-      body: BlocBuilder<PaymentBloc, PaymentState>(
+      body: BlocConsumer<PaymentBloc, PaymentState>(
+        listener: (context, state) {
+          if (!_actionInFlight) return;
+          if (state is PaymentMethodsLoaded) {
+            final message = _successMessage;
+            _actionInFlight = false;
+            _successMessage = null;
+            if (message != null) _showMessage(context, message, success: true);
+          } else if (state is PaymentFailed) {
+            // The server refused: say so. The builder keeps the cards on screen.
+            _successMessage = null;
+            _showMessage(context, state.errorMessage, success: false);
+          }
+        },
         builder: (context, state) {
+          if (state is PaymentMethodsLoaded) _lastMethods = state.savedMethods;
           if (state is LoadingSavedPaymentMethods) {
             return const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             );
           }
 
-          if (state is PaymentFailed) {
+          // A refused set-default or delete is not a failed load: the cards are still there.
+          final refusedAction =
+              state is PaymentFailed && _actionInFlight && _lastMethods.isNotEmpty;
+
+          if (state is PaymentFailed && !refusedAction) {
             return _ErrorView(
-              onRetry: () => context
-                  .read<PaymentBloc>()
-                  .add(const LoadSavedPaymentMethods()),
+              onRetry: () {
+                _actionInFlight = false;
+                context
+                    .read<PaymentBloc>()
+                    .add(const LoadSavedPaymentMethods());
+              },
             );
           }
 
-          if (state is PaymentMethodsLoaded) {
-            final methods = state.savedMethods;
+          if (state is PaymentMethodsLoaded || refusedAction) {
+            final methods =
+                state is PaymentMethodsLoaded ? state.savedMethods : _lastMethods;
             if (methods.isEmpty) {
               return const _EmptyState(
                 title: AppStrings.noSavedCards,
@@ -79,17 +107,24 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     );
   }
 
-  void _setAsDefault(BuildContext context, SavedPaymentMethod method) {
-    context.read<PaymentBloc>().add(SetDefaultPaymentMethod(method.id));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '${method.brand.toUpperCase()} •••• ${method.last4} set as default',
+  void _showMessage(BuildContext context, String message,
+      {required bool success}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: success ? AppColors.success : AppColors.danger,
+          duration: const Duration(seconds: 2),
         ),
-        backgroundColor: AppColors.success,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+      );
+  }
+
+  void _setAsDefault(BuildContext context, SavedPaymentMethod method) {
+    _actionInFlight = true;
+    _successMessage =
+        '${method.brand.toUpperCase()} •••• ${method.last4} set as default';
+    context.read<PaymentBloc>().add(SetDefaultPaymentMethod(method.id));
   }
 
   Future<void> _showDeleteConfirmation(
@@ -109,13 +144,9 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       confirmColor: AppColors.danger,
     );
     if (confirm == true && context.mounted) {
+      _actionInFlight = true;
+      _successMessage = AppStrings.cardDeletedSuccess;
       context.read<PaymentBloc>().add(DeletePaymentMethod(method.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.cardDeletedSuccess),
-          duration: Duration(seconds: 2),
-        ),
-      );
     }
   }
 }

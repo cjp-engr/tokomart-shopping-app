@@ -587,11 +587,10 @@ class _SellerOrderCardState extends State<_SellerOrderCard> {
                               color: AppColors.danger,
                             ),
                           ),
-                          if (order.cancelReason != null &&
-                              order.cancelReason!.isNotEmpty) ...[
+                          if (shownCancelReason(order.cancelReason) != null) ...[
                             const SizedBox(height: 2),
                             Text(
-                              'Reason: ${order.cancelReason}',
+                              'Reason: ${shownCancelReason(order.cancelReason)}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.danger,

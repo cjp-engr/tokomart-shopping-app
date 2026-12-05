@@ -28,6 +28,19 @@ bool canBuyerCancel(OrderEntity order) =>
         order.paymentStatus == 'authorized' ||
         order.paymentStatus == 'not_required');
 
+// The server stores one of these as the cancel reason when nobody typed one (backend `OrderCancelReason`).
+const _internalCancelReasons = {
+  'buyer_cancelled',
+  'seller_cancelled',
+  'seller_acceptance_timeout',
+  'authorization_expired',
+};
+
+/// The cancellation reason a person gave, or null when there is none or it is only an internal code.
+/// Same rule as `shownCancelReason` on the web.
+String? shownCancelReason(String? reason) =>
+    reason == null || reason.isEmpty || _internalCancelReasons.contains(reason) ? null : reason;
+
 /// What the buyer sees when the seller cancelled their order, with the reason the
 /// seller gave. Same copy as the web `cancelledBySellerNotice`.
 OrderPaymentNotice? cancelledBySellerNotice(OrderEntity order) {
