@@ -14,6 +14,12 @@ class CartItemEntity extends Equatable {
     this.isSelected = true,
   });
 
+  /// Identifies this cart line: the product id, plus the variant label when a variant was chosen.
+  /// Two variants of one product are two lines with the same product id, so selection is kept by
+  /// this key. A plain product's key is just its id.
+  String get lineKey =>
+      selectedVariant == null ? product.id : '${product.id}|${selectedVariant!.label}';
+
   double get rawPrice => selectedVariant?.price ?? product.price;
 
   double get effectivePrice {

@@ -86,6 +86,8 @@ class CartBloc extends Bloc<CartEvent, CartState> {
     }
     final updated = state.items.map((i) {
       if (!_matches(i, event.productId, event.variantLabel)) return i;
+      // A sold-out line has no valid quantity to clamp to (clamp(1, 0) throws), so leave it as it is.
+      if (i.effectiveStock <= 0) return i;
       return i.copyWith(
         quantity: event.quantity.clamp(1, i.effectiveStock),
       );
@@ -111,7 +113,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
   Future<void> _onCheckedOut(
       CartItemsCheckedOut event, Emitter<CartState> emit) async {
     final remaining =
-        state.items.where((i) => !event.productIds.contains(i.product.id)).toList();
+        state.items.where((i) => !event.lineKeys.contains(i.lineKey)).toList();
     emit(state.copyWith(items: remaining));
     _syncInBackground(remaining);
   }

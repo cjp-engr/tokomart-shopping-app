@@ -51,13 +51,13 @@ Role = Buyer or Both across web, mobile and API. Counts are recomputed from the 
 | TC-067 | E2E | Patrol | `login_test.dart` | M1 — **exists** |
 | TC-068 | E2E | Patrol | `auth_gate_test.dart` | M2 |
 | TC-072 | E2E | Patrol | `login_test.dart` | M1 |
-| TC-073 | E2E | Patrol | `login_test.dart` | M1 |
-| TC-076 | E2E | Patrol | `product_detail_test.dart` | M2 |
+| TC-073 | Trim | — | `login_test.dart` | M1 |
+| TC-076 | Trim | — | `product_detail_test.dart` | M2 |
 | TC-078 | E2E | Patrol | `cart_checkbox_test.dart` | M2 |
 | TC-095 | E2E | Patrol | `checkout_cod_test.dart` | M2 |
 | TC-083 | E2E | Patrol | `multi_seller_checkout_test.dart` | M4 |
-| TC-608 | E2E | Patrol | `catalog_test.dart` | M4 |
-| TC-611 | Multi | Patrol + API | `security_test.dart` | M5 |
+| TC-608 | Trim | — | `catalog_test.dart` | M4 |
+| TC-611 | Unit | flutter test | `security_test.dart` | M5 |
 
 ---
 
@@ -96,11 +96,11 @@ Role = Buyer or Both across web, mobile and API. Counts are recomputed from the 
 | TC-083 | E2E | Patrol | P0 |
 | TC-084–085, TC-612–614 | E2E | Patrol | P1 |
 | TC-086–087 | E2E | Patrol | P1–P2 |
-| TC-088 | E2E | Patrol | P2 |
+| TC-088 | Unit | flutter test | P2 |
 | TC-600, TC-602, TC-606 | E2E | Patrol | P1–P2 |
 | TC-603 | Blocked | — | P3 |
 | TC-604 | Manual | Manual | P3 |
-| TC-611 | Multi | Patrol + API | P0 |
+| TC-611 | Unit | flutter test | P0 |
 
 ## Added 2026-10-24 and 2026-10-25 — Buyer scenarios (144, all platforms)
 
@@ -110,7 +110,7 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 |----|----------|-------------|------|----------|
 | TC-099 | Variant checkout — insufficient stock (web) | Multi | Playwright-API + Playwright | P1 |
 | TC-100 | Cart holds two variants of same product (web) | E2E | Playwright | P1 |
-| TC-102 | Add to cart blocked without variant — mobile guard (Patrol) | E2E | Patrol | P1 |
+| TC-102 | Add to cart blocked without variant — mobile guard (Patrol) | Component | flutter_test (widget) | P1 |
 | TC-105 | Checkout with new card — variant product (web) | Trim | — | P1 |
 | TC-106 | Checkout with saved card — variant product (web) | Trim | — | P1 |
 | TC-123 | Products page — navigate to next page loads different products | E2E | Playwright | P1 |
@@ -147,11 +147,11 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 | TC-171 | Offline banner appears when the connection drops | Component | Vitest + RTL | P2 |
 | TC-400 | An expired checkout is not resumed and its stored attempt is cleared | Unit | Vitest | P2 |
 | TC-500 | The Stripe card field renders on the payment step | E2E | Playwright | P2 |
-| TC-172 | Save a new address at checkout (mobile) | E2E | Patrol | P1 |
-| TC-173 | Edit a saved address (mobile) | E2E | Patrol | P1 |
-| TC-174 | Deleting a saved address asks for confirmation (mobile) | E2E | Patrol | P2 |
-| TC-175 | Payment Methods screen — list, set default, delete a card (mobile) | E2E | Patrol | P1 |
-| TC-176 | Card checkout reserves the amount and explains it (mobile) | Multi | flutter_test + Patrol | P0 |
+| TC-172 | Save a new address at checkout (mobile) | Component | flutter_test (widget) | P1 |
+| TC-173 | Edit a saved address (mobile) | Component | flutter_test (widget) | P1 |
+| TC-174 | Deleting a saved address asks for confirmation (mobile) | Component | flutter_test (widget) | P2 |
+| TC-175 | Payment Methods screen — list, set default, delete a card (mobile) | Component | flutter_test (widget) | P1 |
+| TC-176 | Card checkout reserves the amount and explains it (mobile) | Component | flutter_test (widget) | P0 |
 | TC-177 | Declined card places no order (mobile) | Integration | Vitest (integration) | P1 |
 | TC-178 | 3-D Secure card on mobile | Manual | Manual | P1 |
 | TC-179 | Buyer order detail shows payment notices (mobile) | Component | flutter_test | P1 |
@@ -161,7 +161,7 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 | TC-187 | Return/Refund tab and Complete tab behaviour (mobile) | Component | flutter_test | P1 |
 | TC-188 | Offline banner (mobile) | Component | flutter_test + Manual | P2 |
 | TC-189 | Interrupted card checkout resumes (mobile) | Integration | Vitest (integration) | P2 |
-| TC-401 | An order the seller never accepted shows "Reservation released" (mobile) | E2E | Patrol | P2 |
+| TC-401 | An order the seller never accepted shows "Reservation released" (mobile) | Component | flutter_test (widget) | P2 |
 | TC-190 | Saved address create, update, default and delete | API | Playwright-API | P1 |
 | TC-191 | Saved address requires street and city | API | Playwright-API | P2 |
 | TC-192 | Saved addresses and cards are scoped to their owner | API | Playwright-API | P0 |
@@ -251,10 +251,10 @@ Layers, sources, rationale and existing-coverage candidates for every row are in
 | TC-300 | `/health` does not reflect the database | Manual | Manual | P3 |
 | TC-301 | A product with no shipping fee pays the same flat $9.99 on every platform | Unit | Vitest + flutter_test | P1 |
 | TC-302 | A buyer-pays product with no fee configured pays $9.99; an explicit 0 stays 0 | Unit | Vitest + flutter_test | P1 |
-| TC-621 | Initial product list loads first 20 products | E2E | Patrol | P1 |
-| TC-622 | Scrolling to the bottom loads more products | E2E | Patrol | P1 |
-| TC-623 | Loading spinner visible while fetching more products | E2E | Patrol | P1 |
-| TC-624 | No further fetch when all products are loaded | E2E | Patrol | P1 |
+| TC-621 | Initial product list loads first 20 products | Unit | flutter test | P1 |
+| TC-622 | Scrolling to the bottom loads more products | Component | flutter_test (widget) | P1 |
+| TC-623 | Loading spinner visible while fetching more products | Component | flutter_test (widget) | P1 |
+| TC-624 | No further fetch when all products are loaded | Unit | flutter test | P1 |
 
 ### Added 2026-11-28
 

@@ -451,10 +451,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
               }),
               SliverToBoxAdapter(
                 child: state.isLoadingMore
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSizes.md),
+                    ? Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: AppSizes.md),
                         child: Center(
                           child: CircularProgressIndicator(
+                              key: keys.products.loadMoreSpinner,
                               color: AppColors.primary),
                         ),
                       )

@@ -250,7 +250,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Navigates to `/cart`
 - Cart screen loads (empty or with items)
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-CART-10  
 **Business Rule**: §3 Cart  
 **Selectors/API**: Semantics label `AppStrings.openCart` — **Patrol key missing**  
 **Suggested Layer**: E2E Mobile  
@@ -824,7 +824,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Add blocked: disabled button, snackbar, or prompt to select variant
 - No cart line added; cart badge unchanged
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-PRC-10  
 **Business Rule**: §2 Variant pricing — selection required  
 **Selectors/API**: Add-to-cart control on `/products/:id` — **keys missing**  
 **Suggested Layer**: E2E Mobile (canonical case; TC-613 is its historical alias)  
@@ -1396,7 +1396,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Product tile shows correct name and price on dashboard
 - Product detail screen loads at `/products/:id?hideEdit=1`; edit controls hidden
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-SEL-09  
 **Business Rule**: §2 Seller product listing  
 **Selectors/API**: `keys.seller.productTile(productId)` — **key missing**; `keys.seller.dashboardScreen` exists  
 **Suggested Layer**: E2E Mobile  
@@ -1494,7 +1494,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Variant product tile shows on dashboard
 - Product detail screen loads; variant selectors visible
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-SEL-09  
 **Business Rule**: §2 Seller product listing; §2 Variants  
 **Selectors/API**: `keys.seller.productTile(productId)` (exists); `SellerApiClient.createVariantProduct()` — **method missing**  
 **Suggested Layer**: E2E Mobile  
@@ -1594,7 +1594,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Exactly 20 product cards are in the widget tree on initial load (first BLoC page)
 - No loading spinner at bottom of list (initial fetch complete)
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-CAT-11  
 **Business Rule**: §1 Product browse — mobile infinite scroll, 20 per fetch  
 **Selectors/API**: `keys.products.productList`, `keys.products.productCard(name)`, `GET /api/products?page=1&limit=20`  
 **Suggested Layer**: E2E Mobile  
@@ -1628,7 +1628,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - More than 20 product cards are now in the widget tree
 - No error state visible
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-CAT-11  
 **Business Rule**: §1 Product browse — `ProductsLoadMoreRequested` triggered within 300px of bottom  
 **Selectors/API**: `keys.products.productList`, `keys.products.productCard(name)`, `GET /api/products?page=2&limit=20`  
 **Suggested Layer**: E2E Mobile  
@@ -1659,7 +1659,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 **Expected Results**:
 - `CircularProgressIndicator` (keyed as the load-more spinner) is visible at the bottom of the list during the fetch
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-CAT-11  
 **Business Rule**: §1 Product browse — BLoC `ProductsLoading` state while fetching next page  
 **Selectors/API**: `keys.products.loadMoreSpinner` — **key may be missing; add to `lib/features/products/keys.dart`**  
 **Suggested Layer**: E2E Mobile  
@@ -1693,7 +1693,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - No loading spinner appears
 - `GET /api/products` is not called again for a next page
 
-**Requirement(s)**: None yet (see `docs/test-cases/requirements-trace.md`)  
+**Requirement(s)**: REQ-CAT-11  
 **Business Rule**: §1 Product browse — BLoC stops dispatching `ProductsLoadMoreRequested` when `hasReachedMax` is true  
 **Selectors/API**: `keys.products.productList`, `keys.products.loadMoreSpinner` (absent)  
 **Suggested Layer**: E2E Mobile  

@@ -72,7 +72,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onLogout(
       AuthLogoutRequested event, Emitter<AuthState> emit) async {
     await _repository.logout();
-    emit(state.copyWith(status: AuthStatus.unauthenticated, user: null));
+    emit(state.copyWith(status: AuthStatus.unauthenticated, clearUser: true));
   }
 
   Future<void> _onProfileUpdate(

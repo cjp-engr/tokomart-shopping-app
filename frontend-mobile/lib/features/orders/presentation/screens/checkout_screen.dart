@@ -21,6 +21,7 @@ import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../cart/presentation/bloc/cart_bloc.dart';
+import '../../../cart/domain/cart_selection.dart';
 import '../../../cart/domain/entities/cart_item_entity.dart';
 import '../../../cart/presentation/bloc/cart_event.dart';
 import '../../../cart/presentation/bloc/cart_state.dart';
@@ -32,7 +33,8 @@ import 'package:toko_mart/features/checkout/widgets/cash_on_delivery_notice.dart
 import 'package:toko_mart/features/checkout/utils/checkout_session_payload.dart';
 
 class CheckoutScreen extends StatefulWidget {
-  /// Product IDs of the items selected in the cart for this checkout.
+  /// Line keys ([CartItemEntity.lineKey]) of the cart lines selected for this checkout: the product id,
+  /// plus the variant label for a variant line. Empty means the whole cart.
   final Set<String> selectedIds;
 
   /// Pre-selected delivery options from the cart screen (seller key → option).
@@ -186,9 +188,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final user = context.read<AuthBloc>().state.user;
     if (user == null) return;
     // Only send the selected (checked) items to the order
-    final selectedItems = selectedIds.isEmpty
-        ? cart.items
-        : cart.items.where((i) => selectedIds.contains(i.product.id)).toList();
+    final selectedItems = linesForCheckout(cart.items, selectedIds);
     final deliverySelections = Map<String, String>.from(_deliverySelections);
     for (final item in selectedItems) {
       final sellerKey = item.product.sellerId ?? '__unknown__';
@@ -396,11 +396,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         body: BlocBuilder<CartBloc, CartState>(
           builder: (context, cart) {
             // Only show the selected items in checkout
-            final selectedItems = widget.selectedIds.isEmpty
-                ? cart.items
-                : cart.items
-                    .where((i) => widget.selectedIds.contains(i.product.id))
-                    .toList();
+            final selectedItems = linesForCheckout(cart.items, widget.selectedIds);
 
             // Group selected items by seller
             final groups = <String, List<CartItemEntity>>{};
@@ -837,6 +833,7 @@ class _AddressSectionState extends State<_AddressSection> {
                   Material(
                     color: Colors.transparent,
                     child: InkWell(
+                      key: keys.orders.checkoutSaveAddressToggle,
                       onTap: () => setState(() => _saveAddress = !_saveAddress),
                       borderRadius: BorderRadius.circular(8),
                       child: Padding(
