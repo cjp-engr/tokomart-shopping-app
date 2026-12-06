@@ -3387,7 +3387,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Starting the backend with a non-integer `TRUST_PROXY_HOPS` fails at startup (`TRUST_PROXY_HOPS must be a non-negative integer`)
 
 **Requirement(s)**: REQ-NFR-09  
-**Business Rule**: Rate limiting; `deployment.md` Proxy and rate limiting; `configureTrustProxy`  
+**Business Rule**: Rate limiting and proxy handling; `configureTrustProxy`  
 **Selectors/API**: `POST /api/auth/login` with `X-Forwarded-For`  
 **Suggested Layer**: API  
 
@@ -3415,10 +3415,10 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 
 **Expected Results**:
 - Client B is **not** limited, and client A is still limited. If B is limited too, the app sees the proxy's address for everyone and the whole site is throttled as one client; raise or fix `TRUST_PROXY_HOPS`
-- `deployment.md` asks for exactly this check on the actual host
+- This check must run on the actual host, behind the real proxy
 
 **Requirement(s)**: REQ-NFR-09  
-**Business Rule**: `deployment.md` Proxy and rate limiting  
+**Business Rule**: Rate limiting and proxy handling (`TRUST_PROXY_HOPS`)  
 **Selectors/API**: `POST /api/auth/login` on the deployed host  
 **Suggested Layer**: Manual  
 
@@ -4392,7 +4392,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 - Decide whether to add a readiness check (`/health/ready` that pings the database) and then assert it here
 
 **Requirement(s)**: REQ-NFR-06  
-**Business Rule**: Deployment health checks (`docs/deployment.md`)  
+**Business Rule**: Deployment health checks  
 **Selectors/API**: `GET /health`  
 **Suggested Layer**: Manual  
 

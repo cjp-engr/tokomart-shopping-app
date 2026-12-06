@@ -170,7 +170,7 @@
 | Gap | Unblocker |
 |-----|-----------|
 | Patrol tests for cart, orders detail, wishlist and the new refund / saved-address / payment-methods / offline screens lack keys | Phase M1 — add `ValueKey`s before any new Patrol file; `orders`, `seller` and `auth`/`products` keys already exist (checkout, seller CRUD and accept/cancel are keyed) |
-| Android Patrol build blocked (Gradle loopback error) | Owner-only system change; see `docs/authorize-capture-open-items.md` |
+| Android Patrol build blocked (Gradle loopback error) | Owner-only system change |
 | TC-603 wishlist persistence | Manual only — no backend API |
 | TC-605 native notifications | Device permissions + poll timing; Manual primary |
 | Variant image permission flow | Patrol native dialog in TC-091 — document in test module |

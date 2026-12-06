@@ -2,7 +2,8 @@
 
 > **Input mode:** A — from `docs/test-cases/test-scenarios.md` and its web, mobile and API files (348 scenarios: web 112, mobile 81, API 155)  
 > **Date:** 2026-08-03; first updated 2026-10-24 (code reviewed on branch `main` at `2251348`; no tests were run for that update); changed again up to **2026-11-08**: scenario ids added or renamed (TC-303 to TC-311, TC-400, TC-401, TC-500), the Patrol settlement test mapped to its scenarios and test results recorded in each scenario's tracking fields; layers updated **2026-11-28** from two shift-left reviews (`shift-left-review-checkout.md`, `shift-left-review-refunds-cancellations.md`)  
-> **Platform scope:** Web (Playwright) + Mobile (Patrol) + API, with unit, integration, component and widget layers
+> **Platform scope:** Web (Playwright) + Mobile (Patrol) + API, with unit, integration, component and widget layers  
+> **Background reading:** [shift-left-architecture-guide.md](shift-left-architecture-guide.md) explains why a rule belongs at a given layer (layers versus test levels, dependency direction, test doubles).
 
 ---
 
@@ -394,7 +395,7 @@ Counts are recomputed from the assignment tables in §4–§4d (348 scenarios, e
 | TC-267 | Payments routes, the Stripe webhook and health are never rate limited | API | Playwright-API | API | P1 | `/api/payments`, `/health` | Stripe retries must never be blocked; low-limit mode | | Candidate: `api/stripe-webhook.api.spec.ts` (invalid signature only) |
 | TC-268 | All auth routes share one bucket, including profile, addresses and cards | API | Playwright-API | API | P2 | `authLimiter` on `/api/auth` | Low-limit mode; records a product risk | | None |
 | TC-269 | A spoofed forwarding header cannot bypass the limit | API | Playwright-API | API | P1 | `configureTrustProxy` in `config/deployment.ts` | Security; low-limit mode, `TRUST_PROXY_HOPS` unset | | Candidate: `config/__tests__/deployment.test.ts` (trust-proxy parsing) |
-| TC-270 | Behind the real proxy, separate clients get separate buckets | Manual | Manual | API | P1 | hosted host, `TRUST_PROXY_HOPS` | Needs two real clients behind the proxy; asked for by `deployment.md` | | None |
+| TC-270 | Behind the real proxy, separate clients get separate buckets | Manual | Manual | API | P1 | hosted host, `TRUST_PROXY_HOPS` | Needs two real clients behind the proxy | | None |
 | TC-271 | The 429 response has a consistent body | API | Playwright-API | API | P3 | `TooManyRequests` in `config/swagger.ts` | Contract check; decide on a `code` first | | Candidate: `config/__tests__/swagger.test.ts` |
 | TC-272 | Review endpoints require authentication | API | Playwright-API | API | P1 | `reviewRoutes.ts` (`protect` after the public list) | Auth guard per endpoint | | None |
 | TC-273 | Create-review validation | API | Playwright-API | API | P1 | `createReview` 400s | Required fields and 1 to 5 rating | | None |
@@ -714,9 +715,9 @@ Closed since the last version: pure 8% tax and pricing math (candidate `checkout
 | TC-062 | No web wishlist route | Patrol TC-086 when keys added |
 | TC-603 | Wishlist in-memory only | Manual restart test; no API |
 | TC-178 | No Patrol flow for the Stripe 3DS sheet (open item M4) | Manual until a native-sheet Patrol flow is written |
-| Patrol on Android | Build blocked by a Gradle loopback error (per `docs/authorize-capture-open-items.md`) | A system/network change that only the owner can make; an agent must not attempt it |
+| Patrol on Android | Build blocked by a Gradle loopback error (recorded 2026-10-18) | A system/network change that only the owner can make; an agent must not attempt it |
 | Mobile Patrol for refunds, saved addresses, payment methods, offline | Missing `ValueKey`s | Add keys in `lib/features/*/keys.dart` (Phase 10, item 50) |
-| Flag-dependent E2E and API runs | Need a replica set and the manual-capture stack (backend 5055, web 5174, database `tokomart_manual` on 27018) | Start that stack as described in `docs/authorize-capture-open-items.md`; never touch 5000/5173 or the 27017 database |
+| Flag-dependent E2E and API runs | Need a replica set and the manual-capture stack (backend 5055, web 5174, database `tokomart_manual` on 27018) | Start that stack separately on those ports; never touch 5000/5173 or the 27017 database |
 | Stripe webhook scenarios (TC-229, TC-230) in a hosted run | The endpoint must subscribe to `payment_intent.canceled` | Stripe dashboard setup by the owner |
 | TC-052 automation | Polling timing | Manual QA or Playwright with long timeout |
 | TC-605 automation | Native notification + poll | Manual primary; Patrol with device permissions optional |

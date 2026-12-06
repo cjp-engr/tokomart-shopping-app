@@ -97,8 +97,6 @@ For this flow, an uncaptured payment appearing in Stripe after checkout is an au
 
 Eligible pending cancellations release the hold and restore reserved inventory, sold counters, and coupon usage once. Cancellation is refused after seller acceptance has claimed the order. Already-captured legacy payments use a separate reconciliation/refund path; they must not be charged again.
 
-See [payment recovery](docs/payment-recovery.md) and [legacy payment reconciliation](docs/legacy-payment-reconciliation.md) for supported payment states and failure handling.
-
 ### Delivered refunds are separately gated
 
 `DELIVERED_REFUNDS_ENABLED=true` on the backend enables new delivered-refund requests and seller decisions; it is **off by default**. Reads and reconciliation of previously approved requests remain available when the flag is off.
@@ -135,7 +133,7 @@ The documented local setup uses these addresses after starting the apps:
 - Backend health: [http://localhost:5001/health](http://localhost:5001/health)
 - Android emulator API: `http://10.0.2.2:5001/api`
 
-These match the [local verification setup](docs/local-payment-verification.md) and the mobile debug launch configuration. The example environment files still default to backend port 5000; set `PORT=5001` in `backend/.env` and `VITE_API_BASE_URL=http://localhost:5001/api` in `frontend/.env` to use the addresses above. Keep `CORS_ORIGIN=http://localhost:5173` for the web app. These are startup addresses, not a check that the servers are currently running.
+These match the mobile debug launch configuration. The example environment files still default to backend port 5000; set `PORT=5001` in `backend/.env` and `VITE_API_BASE_URL=http://localhost:5001/api` in `frontend/.env` to use the addresses above. Keep `CORS_ORIGIN=http://localhost:5173` for the web app. These are startup addresses, not a check that the servers are currently running.
 
 ### Prerequisites
 
@@ -181,7 +179,7 @@ npm run dev
 
 With `PORT=5001`, the API is [http://localhost:5001/api](http://localhost:5001/api), with a process health endpoint at [http://localhost:5001/health](http://localhost:5001/health). The web app runs separately on port 5173. Run `npm run seed` only if you deliberately want sample data in the configured database, or create accounts through Sign Up.
 
-The backend starts draft cleanup, seller-acceptance scanning, payment-operation recovery, Stripe inbox processing, and the order-completion job. See the [rollout guide](docs/payment-rollout.md) before changing job ownership or hosting topology.
+The backend starts draft cleanup, seller-acceptance scanning, payment-operation recovery, Stripe inbox processing, and the order-completion job.
 
 ### Web
 
@@ -282,7 +280,7 @@ The delivered-refund review on **2026-10-23**, at commit `5a4b36c`, recorded:
 - Web: **212 tests**, TypeScript, and ESLint passed.
 - Mobile: **343 tests** and analysis passed, with **five existing skips**.
 
-These results apply to that reviewed revision. The README update itself does not rerun those suites. The actual Stripe test-mode check of the shipping-refund amendment, manual browser/device acceptance of the latest screens, and hosted enablement checks remain separate work. See [local verification evidence](docs/local-payment-verification.md).
+These results apply to that reviewed revision. The README update itself does not rerun those suites. The actual Stripe test-mode check of the shipping-refund amendment, manual browser/device acceptance of the latest screens, and hosted enablement checks remain separate work.
 
 Playwright and Patrol files and runs are owner-maintained. They were intentionally excluded from the cited refund review.
 
@@ -307,7 +305,7 @@ The web job needs these repository secrets (Settings → Secrets and variables �
 
 ## Deployment and recovery
 
-Use the [deployment guide](docs/deployment.md) and [payment rollout runbook](docs/payment-rollout.md) for hosting roots, public URLs, build settings, CORS, Stripe webhooks, worker requirements, monitoring, and rollback.
+The deployment guide and the payment rollout runbook were removed from `docs/` (commit `fc05cd6`). The points below are what this README still states about deployment and recovery.
 
 - Deploy the backend, web, and mobile builds with compatible checkout settings and refund response handling.
 - Keep payment recovery running for operations already approved, even when disabling new refund requests.
@@ -322,21 +320,15 @@ Use the [deployment guide](docs/deployment.md) and [payment rollout runbook](doc
 - **MongoDB transactions fail:** confirm the configured database belongs to a replica set. An Atlas database and a local Docker database are separate deployments.
 - **CORS errors:** use the exact frontend origin in backend configuration, including its scheme and port and without an API path.
 - **Payment is uncaptured:** in manual-capture checkout this is expected before seller acceptance. Check order/payment status and worker activity rather than creating a replacement charge.
-- **Refund says processing or needs review:** retain its original request and operation key, and follow the [recovery guide](docs/payment-recovery.md). Bank posting can take longer than confirmed provider settlement.
+- **Refund says processing or needs review:** retain its original request and operation key. Bank posting can take longer than confirmed provider settlement.
 
 ## Documentation
 
 - [Backend API and setup](backend/README.md) — `backend/README.md`
 - [Mobile architecture and setup](frontend-mobile/README.md) — `frontend-mobile/README.md`
-- [Deployment](docs/deployment.md) — `docs/deployment.md`
-- [Payment rollout and rollback](docs/payment-rollout.md) — `docs/payment-rollout.md`
-- [Payment and cancellation recovery](docs/payment-recovery.md) — `docs/payment-recovery.md`
-- [Legacy captured-payment reconciliation](docs/legacy-payment-reconciliation.md) — `docs/legacy-payment-reconciliation.md`
-- [Backend payment verification](docs/backend-payment-verification.md) — `docs/backend-payment-verification.md`
-- [Local verification evidence](docs/local-payment-verification.md) — `docs/local-payment-verification.md`
-- [Feature roadmap](docs/FEATURE_ROADMAP.md) — `docs/FEATURE_ROADMAP.md`. Planned features, not implemented ones.
 - [Test scenarios](docs/test-cases/test-scenarios.md) and [test strategy](docs/test-strategies/test-strategy.md) — `docs/test-cases/`, `docs/test-strategies/`. Every `TC-` case, its layer, and its automation status.
-- [Delivered-refund handoff](docs/delivered-refunds-handoff.md) — `docs/delivered-refunds-handoff.md`. Includes historical entries; use its latest updates and verify against code.
+- [Shift-left testing and software architecture guide](docs/test-strategies/shift-left-architecture-guide.md) — `docs/test-strategies/shift-left-architecture-guide.md`. A guide for QA engineers: why architecture decides which test level can prove a rule, with a checkout walkthrough and a checklist. Its last section is the only part about this repository.
+- Shift-left reviews — `docs/test-strategies/shift-left-review-*.md`: [checkout](docs/test-strategies/shift-left-review-checkout.md), [core flows](docs/test-strategies/shift-left-review-core-flows.md), [mobile](docs/test-strategies/shift-left-review-mobile.md) and [refunds and cancellations](docs/test-strategies/shift-left-review-refunds-cancellations.md). They assign each scenario to a test layer; [test-strategy.md](docs/test-strategies/test-strategy.md) applies them.
 - [Coding-agent and documentation rules](AGENTS.md) — `AGENTS.md`
 
 The feature-documentation convention is a grouped index at `docs/features.md`, linking to one file per feature under `docs/features/<area>/<feature-name>.md`. That inventory is only started (it currently covers the shipping fee); the feature summary above is an overview, not a substitute for verified per-feature documentation.

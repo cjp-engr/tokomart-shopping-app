@@ -129,7 +129,7 @@ Counts below are recomputed from the `### TC-` headings in the platform files on
 
 ---
 
-## Known gaps worth a decision (from `docs/authorize-capture-open-items.md` and code reading)
+## Known gaps worth a decision (from code reading and an earlier open-items note, since removed)
 
 - Seller cancellation spec says "preparing or later → 409 `cancellation_conflict`"; code allows COD cancellation in `preparing`/`processing` and answers `cancellation_unavailable` for card orders (TC-160, TC-211).
 - No client shows a specific message for `legacy_payment_review`.

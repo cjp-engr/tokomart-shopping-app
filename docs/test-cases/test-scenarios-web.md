@@ -2392,7 +2392,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 
 ## Added 2026-10-24 — features shipped since the last review
 
-> **Environment flags used by these scenarios** (set on the backend and web build under test; see `docs/authorize-capture-open-items.md`):
+> **Environment flags used by these scenarios** (set on the backend and web build under test):
 > `CHECKOUT_FLOW=manual_capture` + web `VITE_CHECKOUT_FLOW=manual_capture` (authorize at checkout, capture on seller acceptance) · `SELLER_SEES_MANUAL_CAPTURE=true` (sellers can see manual-capture orders) · `DELIVERED_REFUNDS_ENABLED=true` (refund requests and decisions).
 > Needs a MongoDB **replica set** and Stripe **test mode** only. Stripe test cards: success `4242 4242 4242 4242`, declined `4000 0000 0000 0002`, 3DS `4000 0025 0000 3155`.
 > Selectors listed are `data-testid` values found in `frontend/src` on 2026-10-24; scenarios without one say so.
