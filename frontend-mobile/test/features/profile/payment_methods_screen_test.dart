@@ -28,6 +28,9 @@ class FakeCardServer {
   bool failDelete = false;
   Future<void>? loadGate;
   Future<void>? actionGate;
+  // One gate per kind of request, so a test can answer a set-default and a delete at different moments.
+  Future<void>? defaultGate;
+  Future<void>? deleteGate;
 
   Map<String, dynamic> card(String id) => cards.firstWhere((c) => c['_id'] == id);
 
@@ -47,6 +50,7 @@ class FakeCardServer {
       final url = i.positionalArguments.first as String;
       calls.add('PATCH $url');
       if (actionGate != null) await actionGate;
+      if (defaultGate != null) await defaultGate;
       if (failDefault) throw error();
       final id = url.split('/')[3];
       cards = [for (final c in cards) {...c, 'isDefault': c['_id'] == id}];
@@ -56,6 +60,7 @@ class FakeCardServer {
       final url = i.positionalArguments.first as String;
       calls.add('DELETE $url');
       if (actionGate != null) await actionGate;
+      if (deleteGate != null) await deleteGate;
       if (failDelete) throw error();
       final id = url.split('/')[3];
       cards = cards.where((c) => c['_id'] != id).toList();
@@ -372,6 +377,272 @@ void main() {
 
       expect(tile('pm_master'), findsNothing);
       expect(find.text(AppStrings.cardDeletedSuccess), findsOneWidget);
+    });
+  });
+
+  // The screen waits for one answer at a time. With two requests in flight the bloc answers each one with the same
+  // "loaded" state, so the first answer used to be shown as the success of the second (here: "Card deleted
+  // successfully" while the delete had not been answered). Each request below is answered by its own gate.
+  group('overlapping actions', () {
+    late Completer<void> defaultAnswer;
+    late Completer<void> deleteAnswer;
+
+    Future<void> openWithGates(WidgetTester tester) async {
+      defaultAnswer = Completer<void>();
+      deleteAnswer = Completer<void>();
+      await openScreen(tester);
+      // Registered after the bloc's own tear-down, so it runs first: closing the bloc waits for requests that
+      // are still unanswered, and a test that fails midway must not leave one waiting for ever.
+      addTearDown(() {
+        if (!defaultAnswer.isCompleted) defaultAnswer.complete();
+        if (!deleteAnswer.isCompleted) deleteAnswer.complete();
+      });
+      server.defaultGate = defaultAnswer.future;
+      server.deleteGate = deleteAnswer.future;
+    }
+
+    // Asks to delete a card the way the buyer does, and confirms if the screen lets the dialog open.
+    Future<void> tryToDelete(WidgetTester tester, String id) async {
+      await tester.tap(deleteButton(id));
+      await tester.pumpAndSettle();
+      if (find.byKey(keys.widgets.dialogConfirmButton).evaluate().isNotEmpty) {
+        await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    List<String> sent(String verb) => server.calls.where((c) => c.startsWith(verb)).toList();
+
+    testWidgets('a delete asked for while a set-default is pending is not answered with the set-default result',
+        (tester) async {
+      await openWithGates(tester);
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tryToDelete(tester, 'pm_visa');
+
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+      expect(find.text('MASTERCARD •••• 5555 set as default'), findsOneWidget);
+      expect(tile('pm_visa'), findsOneWidget);
+      expect(sent('DELETE'), isEmpty);
+    });
+
+    testWidgets('the buttons are off while an action waits for its answer, and back on after it', (tester) async {
+      await openWithGates(tester);
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(enabled(tester, setDefaultButton('pm_master')), isFalse);
+      expect(enabled(tester, deleteButton('pm_master')), isFalse);
+      expect(enabled(tester, deleteButton('pm_visa')), isFalse);
+
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(enabled(tester, setDefaultButton('pm_visa')), isTrue);
+      expect(enabled(tester, deleteButton('pm_master')), isTrue);
+      expect(enabled(tester, deleteButton('pm_visa')), isTrue);
+    });
+
+    testWidgets('a second set-default while one is pending sends nothing', (tester) async {
+      server.cards = [
+        cardJson('pm_visa', isDefault: true),
+        cardJson('pm_master', brand: 'mastercard', last4: '5555'),
+        cardJson('pm_amex', brand: 'amex', last4: '0005'),
+      ];
+      await openWithGates(tester);
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(setDefaultButton('pm_amex'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(sent('PATCH'), ['PATCH /auth/payment-methods/pm_master/default']);
+      expect(find.text('MASTERCARD •••• 5555 set as default'), findsOneWidget);
+    });
+
+    testWidgets('a refused set-default shows no success for it or for a delete asked for meanwhile, and can be retried',
+        (tester) async {
+      await openWithGates(tester);
+      server.failDefault = true;
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tryToDelete(tester, 'pm_visa');
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(StripeErrorMessages.failedToSetDefaultPaymentMethod), findsOneWidget);
+      expect(find.textContaining('set as default'), findsNothing);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+      expect(tile('pm_visa'), findsOneWidget);
+      expect(tile('pm_master'), findsOneWidget);
+      expect(inTile('pm_visa', defaultBadge()), findsOneWidget);
+      expect(find.text(AppStrings.retry), findsNothing);
+
+      server.failDefault = false;
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pumpAndSettle();
+
+      expect(inTile('pm_master', defaultBadge()), findsOneWidget);
+      expect(find.text('MASTERCARD •••• 5555 set as default'), findsOneWidget);
+    });
+
+    testWidgets('a set-default asked for while a delete is pending does not make the delete look done, and a refused delete says so',
+        (tester) async {
+      await openWithGates(tester);
+      server.failDelete = true;
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+      expect(find.textContaining('set as default'), findsNothing);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+
+      deleteAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(StripeErrorMessages.failedToDeleteCard), findsOneWidget);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+      expect(find.textContaining('set as default'), findsNothing);
+      expect(tile('pm_master'), findsOneWidget);
+      expect(tile('pm_visa'), findsOneWidget);
+      expect(sent('PATCH'), isEmpty);
+      expect(find.text(AppStrings.retry), findsNothing);
+
+      server.failDelete = false;
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pumpAndSettle();
+      expect(tile('pm_master'), findsNothing);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsOneWidget);
+    });
+
+    testWidgets('once the first request is answered, the delete gets its own turn and its own message', (tester) async {
+      await openWithGates(tester);
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pump(const Duration(milliseconds: 100));
+      defaultAnswer.complete();
+      await tester.pumpAndSettle();
+
+      await tapDelete(tester, 'pm_visa');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+      expect(tile('pm_visa'), findsOneWidget);
+
+      deleteAnswer.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.cardDeletedSuccess), findsOneWidget);
+      expect(tile('pm_visa'), findsNothing);
+      expect(tile('pm_master'), findsOneWidget);
+    });
+  });
+
+  // The bloc answers a refused action with a PaymentFailed state. Two refusals in a row are the same state to
+  // BLoC, which drops the second one, so the screen has to see each attempt finish in some other way.
+  group('the same refusal twice in a row', () {
+    List<String> sent(String verb) => server.calls.where((c) => c.startsWith(verb)).toList();
+
+    void expectButtonsUsable(WidgetTester tester) {
+      expect(enabled(tester, setDefaultButton('pm_master')), isTrue);
+      expect(enabled(tester, deleteButton('pm_master')), isTrue);
+      expect(enabled(tester, deleteButton('pm_visa')), isTrue);
+    }
+
+    testWidgets('a set-default refused twice leaves the cards and every button usable, and a later try works',
+        (tester) async {
+      await openScreen(tester);
+      server.failDefault = true;
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pumpAndSettle();
+      expect(find.text(StripeErrorMessages.failedToSetDefaultPaymentMethod), findsOneWidget);
+      expectButtonsUsable(tester);
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pumpAndSettle();
+
+      expect(sent('PATCH'), hasLength(2));
+      expect(find.text(StripeErrorMessages.failedToSetDefaultPaymentMethod), findsOneWidget);
+      expect(find.textContaining('set as default'), findsNothing);
+      expect(tile('pm_visa'), findsOneWidget);
+      expect(tile('pm_master'), findsOneWidget);
+      expect(inTile('pm_visa', defaultBadge()), findsOneWidget);
+      expect(find.text(AppStrings.retry), findsNothing);
+      expectButtonsUsable(tester);
+
+      server.failDefault = false;
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pumpAndSettle();
+
+      expect(sent('PATCH'), hasLength(3));
+      expect(inTile('pm_master', defaultBadge()), findsOneWidget);
+      expect(find.text('MASTERCARD •••• 5555 set as default'), findsOneWidget);
+    });
+
+    testWidgets('a delete refused twice leaves the cards and every button usable, and a later try works',
+        (tester) async {
+      await openScreen(tester);
+      server.failDelete = true;
+
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pumpAndSettle();
+      expect(find.text(StripeErrorMessages.failedToDeleteCard), findsOneWidget);
+      expectButtonsUsable(tester);
+
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pumpAndSettle();
+
+      expect(sent('DELETE'), hasLength(2));
+      expect(find.text(StripeErrorMessages.failedToDeleteCard), findsOneWidget);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsNothing);
+      expect(tile('pm_visa'), findsOneWidget);
+      expect(tile('pm_master'), findsOneWidget);
+      expect(find.text(AppStrings.retry), findsNothing);
+      expectButtonsUsable(tester);
+
+      server.failDelete = false;
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pumpAndSettle();
+
+      expect(sent('DELETE'), hasLength(3));
+      expect(tile('pm_master'), findsNothing);
+      expect(find.text(AppStrings.cardDeletedSuccess), findsOneWidget);
+    });
+
+    testWidgets('a refused set-default followed by a refused delete is told apart, and both leave the buttons usable',
+        (tester) async {
+      await openScreen(tester);
+      server.failDefault = true;
+      server.failDelete = true;
+
+      await tester.tap(setDefaultButton('pm_master'));
+      await tester.pumpAndSettle();
+      expect(find.text(StripeErrorMessages.failedToSetDefaultPaymentMethod), findsOneWidget);
+
+      await tapDelete(tester, 'pm_master');
+      await tester.tap(find.byKey(keys.widgets.dialogConfirmButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(StripeErrorMessages.failedToDeleteCard), findsOneWidget);
+      expectButtonsUsable(tester);
     });
   });
 

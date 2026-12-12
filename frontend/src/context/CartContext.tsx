@@ -48,6 +48,7 @@ const syncToBackend = (items: CartItem[]) => {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
       items: items.map(i => ({
+        cartLineId: i.cartLineId,
         productId: i.product.id,
         variantId: i.selectedVariant?._id,
         selectedAttributes: i.selectedVariant?.attributes,
@@ -120,6 +121,9 @@ const loadFromBackend = async (): Promise<CartItem[] | null> => {
         }
 
         items.push({
+          // The server stores an id for every line before it answers, including lines saved before ids existed. A line
+          // that comes without one is kept without one: an id made here would be one the server never saw.
+          cartLineId: typeof entry.cartLineId === 'string' && entry.cartLineId ? entry.cartLineId : undefined,
           product: {
             id: p._id?.toString() ?? p.id,
             name: p.name ?? '',
@@ -153,6 +157,7 @@ const loadFromBackend = async (): Promise<CartItem[] | null> => {
 
 export const CartProvider: React.FC<CartProviderProps> = ({ children }) => {
   const [cart, setCart] = useState<Cart>(() => {
+    // The saved copy keeps each line's id (and a line saved without one stays without), so a reload does not change them.
     const saved = storageService.get<CartItem[]>(STORAGE_KEYS.CART_DATA);
     return calculateCartTotals(saved || []);
   });

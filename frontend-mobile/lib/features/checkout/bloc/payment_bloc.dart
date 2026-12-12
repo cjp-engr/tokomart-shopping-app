@@ -158,6 +158,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     SetDefaultPaymentMethod event,
     Emitter<PaymentState> emit,
   ) async {
+    emit(const UpdatingSavedPaymentMethod());
     try {
       developer.log('Setting payment method ${event.paymentMethodId} as default', name: 'PaymentBloc');
 
@@ -188,6 +189,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     DeletePaymentMethod event,
     Emitter<PaymentState> emit,
   ) async {
+    emit(const UpdatingSavedPaymentMethod());
     try {
       developer.log('Deleting payment method ${event.paymentMethodId}', name: 'PaymentBloc');
 

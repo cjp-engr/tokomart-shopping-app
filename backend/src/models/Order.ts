@@ -58,6 +58,8 @@ export interface IOrder extends Document {
   selectedDeliveryOption?: string;
   sellerId?: mongoose.Types.ObjectId;
   checkoutSessionId?: string;
+  /** The order placement (see orderPlacement.ts) that created this order; lets a sweep find a draft that outlived it. */
+  placementId?: mongoose.Types.ObjectId;
   paymentFlowVersion: 'legacy' | 'manual_capture';
   paymentStatus?: PaymentStatus;
   amountMinor?: number;
@@ -185,6 +187,7 @@ const OrderSchema = new Schema<IOrder>({
   selectedDeliveryOption: { type: String },
   sellerId: { type: Schema.Types.ObjectId, ref: 'User' },
   checkoutSessionId: { type: String },
+  placementId: { type: Schema.Types.ObjectId, select: false },
   paymentFlowVersion: {
     type: String,
     enum: ['legacy', 'manual_capture'],
@@ -273,6 +276,9 @@ const OrderSchema = new Schema<IOrder>({
 
 // Index for user order history
 OrderSchema.index({ userId: 1, createdAt: -1 });
+
+// Lets the placement recovery sweep find drafts of placements that were already undone
+OrderSchema.index({ placementId: 1 }, { sparse: true });
 
 // Index for the acceptance-deadline scan
 OrderSchema.index({ status: 1, acceptBy: 1 });

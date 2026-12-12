@@ -1,13 +1,28 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import '../../../products/domain/entities/product_entity.dart';
 
+final _lineIdRandom = Random.secure();
+
+/// A new id for a cart line. The server uses it to tell the line the buyer checked out with from one added again
+/// later, so it is made when a line is added and never reused.
+String newCartLineId() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-'
+    '${_lineIdRandom.nextInt(1 << 32).toRadixString(36)}-'
+    '${_lineIdRandom.nextInt(1 << 32).toRadixString(36)}';
+
 class CartItemEntity extends Equatable {
+  /// The id of this line in the cart: kept while the line stays (a new quantity, a selection), new for a line that
+  /// was removed and added again. Not part of equality, as it says nothing about what the line holds.
+  final String? cartLineId;
   final ProductEntity product;
   final int quantity;
   final ProductVariant? selectedVariant;
   final bool isSelected;
 
   const CartItemEntity({
+    this.cartLineId,
     required this.product,
     required this.quantity,
     this.selectedVariant,
@@ -39,6 +54,7 @@ class CartItemEntity extends Equatable {
 
   CartItemEntity copyWith({int? quantity, ProductVariant? selectedVariant, bool? isSelected}) =>
       CartItemEntity(
+        cartLineId: cartLineId,
         product: product,
         quantity: quantity ?? this.quantity,
         selectedVariant: selectedVariant ?? this.selectedVariant,

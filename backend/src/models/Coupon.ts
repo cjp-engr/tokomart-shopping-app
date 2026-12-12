@@ -12,6 +12,8 @@ export interface ICoupon extends Document {
   expiresAt?: Date;
   usageLimit?: number;         // null = unlimited
   usedCount: number;
+  /** Markers of coupon uses taken by an order placement that is not finished yet (see orderPlacement.ts). */
+  reservationKeys?: string[];
   isActive: boolean;
   description?: string;
   createdAt: Date;
@@ -29,6 +31,7 @@ const CouponSchema = new Schema<ICoupon>(
     expiresAt: { type: Date },
     usageLimit: { type: Number, min: 1 },
     usedCount: { type: Number, default: 0, min: 0 },
+    reservationKeys: { type: [String], select: false, default: undefined },
     isActive: { type: Boolean, default: true },
     description: { type: String, trim: true },
   },
@@ -36,5 +39,7 @@ const CouponSchema = new Schema<ICoupon>(
 );
 
 CouponSchema.index({ sellerId: 1 });
+// Lets the placement recovery sweep find reservations whose placement was already undone (see orderPlacement.ts).
+CouponSchema.index({ reservationKeys: 1 }, { sparse: true });
 
 export default mongoose.model<ICoupon>('Coupon', CouponSchema);

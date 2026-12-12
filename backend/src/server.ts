@@ -29,6 +29,7 @@ import checkoutRoutes from './routes/checkoutRoutes.js';
 import { startDraftCleaner } from './services/draftCleaner.js';
 import { startAcceptanceScanner } from './services/acceptanceScanner.js';
 import { startPaymentOperationWorker } from './services/paymentOperationWorker.js';
+import { startOrderPlacementRecovery } from './services/orderPlacement.js';
 import { startStripeInboxWorker } from './services/stripeInboxWorker.js';
 
 const app = express();
@@ -110,6 +111,7 @@ app.listen(PORT, () => {
   startDraftCleaner();
   startAcceptanceScanner();
   startPaymentOperationWorker();
+  startOrderPlacementRecovery();
   startStripeInboxWorker();
 });
 

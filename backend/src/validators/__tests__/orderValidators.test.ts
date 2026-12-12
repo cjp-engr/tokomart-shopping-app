@@ -82,6 +82,43 @@ describe('createOrderRules (REQ-ORD-02)', () => {
   });
 });
 
+describe('createOrderRules, the cart line an item was checked out from (REQ-CART-01)', () => {
+  const withItems = (items: unknown) => ({ ...validBody(), items });
+
+  it('accepts items with a cartLineId, and items without one', async () => {
+    expect((await check(withItems([{ productId: 'p1', quantity: 1, cartLineId: 'line-a' }, { productId: 'p2', quantity: 1 }]))).passed).toBe(true);
+  });
+
+  it('accepts an id of exactly 64 characters (the upper boundary)', async () => {
+    expect((await check(withItems([{ productId: 'p1', quantity: 1, cartLineId: 'x'.repeat(64) }]))).passed).toBe(true);
+  });
+
+  it.each([
+    ['an empty string', ''],
+    ['65 characters', 'x'.repeat(65)],
+    ['a number', 12345],
+    ['a list', ['line-a']],
+    ['an object', { id: 'line-a' }],
+  ])('rejects a cartLineId that is %s, naming the field', async (_label, cartLineId) => {
+    const result = await check(withItems([{ productId: 'p1', quantity: 1, cartLineId }]));
+    expect(result.status).toBe(400);
+    expect(result.body!.message).toBe('cartLineId must be a non-empty string of at most 64 characters');
+  });
+
+  it('rejects an order that names the same cart line twice', async () => {
+    const result = await check(withItems([
+      { productId: 'p1', quantity: 1, cartLineId: 'line-a' },
+      { productId: 'p1', quantity: 2, cartLineId: 'line-a' },
+    ]));
+    expect(result.status).toBe(400);
+    expect(result.body!.message).toBe('Each cartLineId may appear only once in an order');
+  });
+
+  it('lets several items without a cartLineId share a product, as before', async () => {
+    expect((await check(withItems([{ productId: 'p1', quantity: 1 }, { productId: 'p1', quantity: 2 }]))).passed).toBe(true);
+  });
+});
+
 describe('createOrderRules, the shipping address fields (REQ-ORD-02, Open question 19)', () => {
   const withAddress = (shippingAddress: unknown) => ({ ...validBody(), shippingAddress });
   const full = { street: '1 Main', city: 'Town', state: 'ST', zipCode: '12345' };

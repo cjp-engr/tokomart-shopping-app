@@ -33,14 +33,22 @@ export const effectiveStock = (product: Pick<Product, 'stock'>, variant?: Pick<S
 /** A quantity never goes above the stock (REQ-INV-07). */
 export const capToStock = (quantity: number, stock: number): number => Math.min(quantity, stock);
 
-/** Adds `quantity` of a product (and variant) to the lines: a new selected line, or more of an existing one, capped at the stock. */
-export function addLine(items: CartItem[], product: Product, quantity: number, variant?: SelectedVariant): CartItem[] {
+/** A new id for a cart line. Not `crypto.randomUUID` alone: that exists only on secure pages, and the cart must also work on a LAN address. */
+export function newCartLineId(): string {
+  const c = globalThis.crypto;
+  if (typeof c?.randomUUID === 'function') return c.randomUUID();
+  const random = typeof c?.getRandomValues === 'function' ? Array.from(c.getRandomValues(new Uint32Array(2))) : [Math.random() * 2 ** 32, Math.random() * 2 ** 32];
+  return `${Date.now().toString(36)}-${random.map(n => Math.floor(n).toString(36)).join('-')}`;
+}
+
+/** Adds `quantity` of a product (and variant) to the lines: a new selected line with its own id, or more of an existing one (which keeps its id), capped at the stock. */
+export function addLine(items: CartItem[], product: Product, quantity: number, variant?: SelectedVariant, makeId: () => string = newCartLineId): CartItem[] {
   const key = buildCartKey(product.id, variant?.key);
   const stock = effectiveStock(product, variant);
   if (items.some(i => cartItemKey(i) === key)) {
     return items.map(i => (cartItemKey(i) === key ? { ...i, quantity: capToStock(i.quantity + quantity, stock) } : i));
   }
-  return [...items, { product, quantity: capToStock(quantity, stock), selectedVariant: variant, isSelected: true }];
+  return [...items, { cartLineId: makeId(), product, quantity: capToStock(quantity, stock), selectedVariant: variant, isSelected: true }];
 }
 
 /** Sets the quantity of one line, capped at that line's stock. The caller removes the line for a quantity of 0 or less. */

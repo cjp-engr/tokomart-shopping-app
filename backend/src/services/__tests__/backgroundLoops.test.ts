@@ -2,9 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const claimNextOperation = vi.hoisted(() => vi.fn());
 const orderFind = vi.hoisted(() => vi.fn());
+const placementFind = vi.hoisted(() => vi.fn());
 
-vi.mock('../../models/Order.js', () => ({ default: { find: orderFind, updateOne: vi.fn(), updateMany: vi.fn() } }));
+vi.mock('../../models/Order.js', () => ({ default: { find: orderFind, updateOne: vi.fn(), updateMany: vi.fn(), distinct: vi.fn().mockResolvedValue([]) } }));
+// The placement recovery sweep also looks for late writes on these.
+vi.mock('../../models/Product.js', () => ({ default: { distinct: vi.fn().mockResolvedValue([]) } }));
+vi.mock('../../models/Coupon.js', () => ({ default: { distinct: vi.fn().mockResolvedValue([]) } }));
 vi.mock('../../models/PaymentOperation.js', () => ({ default: { find: vi.fn() } }));
+vi.mock('../../models/OrderPlacement.js', () => ({ default: { find: placementFind } }));
 vi.mock('../orderCancellation.js', () => ({ cancelPendingOrder: vi.fn() }));
 vi.mock('../orderCapture.js', () => ({ resumeCapture: vi.fn() }));
 vi.mock('../paymentRelease.js', () => ({ releaseIntentOperation: vi.fn() }));
@@ -13,6 +18,7 @@ vi.mock('../paymentOperationService.js', () => ({ claimNextOperation, failOperat
 
 import { startAcceptanceScanner } from '../acceptanceScanner.js';
 import { startPaymentOperationWorker } from '../paymentOperationWorker.js';
+import { startOrderPlacementRecovery } from '../orderPlacement.js';
 
 /** A query chain whose `lean()` resolves with `rows` once `release` is called. */
 function gatedQuery() {
@@ -30,6 +36,7 @@ describe('background loops', () => {
     vi.clearAllMocks();
     delete process.env.ACCEPTANCE_SCAN_INTERVAL_MS;
     delete process.env.OPERATION_WORKER_INTERVAL_MS;
+    delete process.env.ORDER_PLACEMENT_RECOVERY_INTERVAL_MS;
   });
 
   afterEach(() => {
@@ -80,16 +87,38 @@ describe('background loops', () => {
     expect(claimNextOperation).toHaveBeenCalledTimes(2);
   });
 
+  it('runs the order placement recovery once at startup, then on its interval, never overlapping', async () => {
+    const first = gatedQuery();
+    placementFind.mockReturnValueOnce(first.chain).mockReturnValue(gatedQuery().chain);
+    process.env.ORDER_PLACEMENT_RECOVERY_INTERVAL_MS = '1000';
+
+    const stop = startOrderPlacementRecovery();
+    expect(placementFind).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(placementFind).toHaveBeenCalledTimes(1);
+
+    first.release();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(placementFind).toHaveBeenCalledTimes(2);
+
+    stop();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(placementFind).toHaveBeenCalledTimes(2);
+  });
+
   it('does not keep the process alive', () => {
     const unref = vi.fn();
     const setIntervalSpy = vi.spyOn(globalThis, 'setInterval').mockReturnValue({ unref } as unknown as NodeJS.Timeout);
     orderFind.mockReturnValue(gatedQuery().chain);
+    placementFind.mockReturnValue(gatedQuery().chain);
     claimNextOperation.mockResolvedValue(null);
 
     startAcceptanceScanner();
     startPaymentOperationWorker();
+    startOrderPlacementRecovery();
 
-    expect(unref).toHaveBeenCalledTimes(2);
+    expect(unref).toHaveBeenCalledTimes(3);
     setIntervalSpy.mockRestore();
   });
 });

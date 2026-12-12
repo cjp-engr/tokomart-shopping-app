@@ -115,8 +115,9 @@ These fire automatically for unhandled errors thrown anywhere in the app:
 
 | Status | Message | Trigger |
 |--------|---------|---------|
-| `200` | *(success — returns `sellers` array)* | `GET` cart (scoped to authenticated user's `userId`) |
-| `200` | *(success — returns updated `sellers`)* | `PUT` sync cart |
+| `200` | *(success — returns `sellers` array)* | `GET` cart (scoped to authenticated user's `userId`). Before it answers it stores an id (`cartLineId`) for every line that has none (a cart saved before ids existed), once: every later read returns the same ids, so a checkout can name the line it buys |
+| `200` | *(success — returns updated `sellers`)* | `PUT` sync cart. Each item may carry a `cartLineId` (a non-empty string of at most 64 characters, made by the app when it adds the line and new for a line added again); it is stored and returned. A pending order tag stays only with the line that comes back under the same id for the same product and variant. A line with an id the server has not stored, or with no usable id (missing, not a string, empty, longer than 64 characters, or repeated in the request), is a new line: it inherits nothing, and the server makes an id for it when it came without one |
+| `409` | `"Your cart changed while it was being saved. Please try again."` | `PUT` sync cart lost the race against an order placement that kept tagging the cart lines for 5 tries in a row (see `docs/features/cart-checkout/order-placement-recovery.md`). Nothing was saved |
 | `200` | *(success)* | `DELETE` clear cart |
 | `401` | `"Not authorized to access this route"` | No token on any cart route |
 | `500` | Error message or `"Server error"` | Unexpected DB failure |
@@ -136,6 +137,8 @@ These fire automatically for unhandled errors thrown anywhere in the app:
 | `400` | `"Insufficient stock for variant of: {product.name}"` | Variant-level stock less than requested quantity |
 | `404` | `"Product not found: {productId}"` | Product ID in cart doesn't exist |
 | `404` | `"Variant not found for: {product.name}"` | Variant ID doesn't match any variant on the product |
+| `400` | `"cartLineId must be a non-empty string of at most 64 characters"` / `"Each cartLineId may appear only once in an order"` | An item's optional `cartLineId` (the cart line it was checked out from, as `GET /api/cart` returned it) is not a usable id, or two items name the same line. Only the named lines are taken out of the cart afterwards, and only while they still have that id; an item without one leaves the cart alone |
+| `503` | `"Your order could not be completed. Please try again."` (code `order_placement_interrupted`) | The request stalled so long that the recovery sweep already undid its placement; nothing was ordered (see `docs/features/cart-checkout/order-placement-recovery.md`) |
 
 ### `GET /api/orders` — List buyer's orders
 

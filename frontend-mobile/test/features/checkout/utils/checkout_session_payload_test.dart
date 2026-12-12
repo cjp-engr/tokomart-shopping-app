@@ -43,6 +43,18 @@ void main() {
     expect(payload['paymentMethod'], {'type': 'debit-card'});
   });
 
+  test('does not carry the cart line ids: the session flow does not use them', () {
+    final data = orderData();
+    (data['items'] as List).first['cartLineId'] = 'line-a';
+
+    final payload = checkoutSessionPayload(data, paymentType: 'credit-card');
+
+    expect((payload['items'] as List).first.containsKey('cartLineId'), isFalse);
+    expect(payload['items'], [
+      {'productId': 'p1', 'quantity': 2, 'variantId': 'v1', 'selectedAttributes': {'Size': 'M'}},
+    ]);
+  });
+
   test('omits empty buyer choices rather than sending empty maps', () {
     final data = orderData()
       ..['sellerMessages'] = <String, String>{}

@@ -25,6 +25,7 @@ class CartRemoteDataSource {
     try {
       final payload = items.map((i) {
         final entry = <String, dynamic>{
+          if (i.cartLineId != null) 'cartLineId': i.cartLineId,
           'productId': i.product.id,
           'quantity': i.quantity,
           'isSelected': i.isSelected,
@@ -98,7 +99,11 @@ class CartRemoteDataSource {
           );
         }
 
+        // The server stores an id for every line before it answers, including lines saved before ids existed. A line
+        // that comes without one is kept without one: an id made here would be one the server never saw.
+        final storedId = map['cartLineId']?.toString();
         result.add(CartItemEntity(
+          cartLineId: storedId != null && storedId.isNotEmpty ? storedId : null,
           product: product,
           quantity: quantity,
           selectedVariant: selectedVariant,

@@ -168,3 +168,28 @@ describe('orderService checkout session methods', () => {
     expect(init.method).toBe('POST');
   });
 });
+
+describe('orderService.createOrder names the cart line of every item (REQ-CART-01)', () => {
+  const checkoutData = { shippingAddress: address, paymentMethod: { type: 'cash-on-delivery' } } as unknown as Parameters<typeof orderService.createOrder>[0];
+
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', { getItem: () => 'jwt-token' });
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the cartLineId of each cart line it checks out, and none for an item that has none', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(201, { success: true, orders: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const withId = { ...cart.items[0], cartLineId: 'line-a' };
+    const without = { ...cart.items[0], product: { ...product, id: 'p2' } as Product, selectedVariant: undefined };
+
+    await orderService.createOrder(checkoutData, { ...cart, items: [withId, without] } as Cart);
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const items = (JSON.parse(init.body as string) as { items: Array<Record<string, unknown>> }).items;
+    expect(items[0]).toMatchObject({ productId: 'p1', variantId: 'v1', quantity: 2, cartLineId: 'line-a' });
+    expect('cartLineId' in items[1]).toBe(false);
+  });
+});

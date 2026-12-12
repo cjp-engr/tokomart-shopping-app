@@ -53,6 +53,7 @@ class CartBloc extends Bloc<CartEvent, CartState> {
       updated = [
         ...state.items,
         CartItemEntity(
+          cartLineId: newCartLineId(),
           product: event.product,
           quantity: event.quantity.clamp(1, effectiveStock),
           selectedVariant: event.selectedVariant,
