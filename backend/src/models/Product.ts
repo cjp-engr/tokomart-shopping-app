@@ -37,6 +37,12 @@ export interface IProduct extends Document {
   shippingFeeAmounts?: Record<string, number>;
   variantAttributes?: IVariantAttribute[];
   variants?: IProductVariant[];
+  /**
+   * Markers of stock this product has given to an order placement that is not finished yet (see orderPlacement.ts).
+   * A marker is added in the same atomic update that takes the stock and removed when that stock is given back
+   * or the placement completes, so it is how a restart tells whether a reservation was actually taken.
+   */
+  reservationKeys?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -78,6 +84,8 @@ const ProductSchema = new Schema<IProduct>({
     images: { type: [String], default: [] },
     discount: { type: Number, min: 0, max: 100 },
   }],
+  // Internal bookkeeping: never sent to clients and absent from a product that has no placement in flight.
+  reservationKeys: { type: [String], select: false, default: undefined },
 }, { timestamps: true });
 
 // A Map schema type trims its values but not its keys, so the keys of every variant attribute are trimmed here.
@@ -94,5 +102,7 @@ ProductSchema.index({ name: 'text', description: 'text' });
 ProductSchema.index({ category: 1 });
 ProductSchema.index({ price: 1 });
 ProductSchema.index({ rating: -1 });
+// Lets the placement recovery sweep find reservations whose placement was already undone (see orderPlacement.ts).
+ProductSchema.index({ reservationKeys: 1 }, { sparse: true });
 
 export default mongoose.model<IProduct>('Product', ProductSchema);

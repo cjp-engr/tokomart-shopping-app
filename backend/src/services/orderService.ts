@@ -1,21 +1,34 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import Coupon from '../models/Coupon.js';
-import Cart from '../models/Cart.js';
 import mongoose from 'mongoose';
 import { cancelLegacyPaidOrder } from './legacyRefund.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { computeSellerTotals, priceLine, type ProductLike } from './checkoutPricing.js';
 import { buyerVisibleOrderFilter, isBuyerVisibleOrder } from './orderVisibility.js';
+import { asCartLineId } from '../utils/cartLineId.js';
 import { cancelPendingOrder } from './orderCancellation.js';
 import { markOrderDelivered } from './orderDelivery.js';
 import { SELLER_ACCEPT_WINDOW_MS } from './paymentOperationPolicy.js';
+import {
+  armCart,
+  commitPlacement,
+  finishPlacement,
+  keepPlacementAlive,
+  openPlacement,
+  rollbackPlacement,
+  takeCouponUse,
+  takeStock,
+  type PlacementPlan,
+} from './orderPlacement.js';
 
 interface OrderItem {
   productId: string;
   variantId?: string;
   selectedAttributes?: Record<string, string>;
   quantity: number;
+  /** The cart line the app checked this item out from. Without it the item is not from the cart and the cart is left alone. */
+  cartLineId?: string;
 }
 
 interface CreateOrderParams {
@@ -29,10 +42,16 @@ interface CreateOrderParams {
   paymentIntentId?: string;
 }
 
+/**
+ * Prices a seller's coupon and takes one use of it. The use is taken by the placement's atomic, marked update
+ * (see orderPlacement.ts), so a use that is lost to a racing buyer is a coupon that no longer applies, and a use
+ * that was taken is always given back if the placement is undone.
+ */
 async function applyCoupon(
   code: string,
   sellerId: string,
   subtotal: number,
+  planned: PlacementPlan['coupons'][number] | undefined,
 ): Promise<{ discount: number; couponCode: string | undefined }> {
   const coupon = await Coupon.findOne({
     code: code.toUpperCase(),
@@ -40,7 +59,7 @@ async function applyCoupon(
     isActive: true,
   });
 
-  if (!coupon) return { discount: 0, couponCode: undefined };
+  if (!coupon || !planned) return { discount: 0, couponCode: undefined };
 
   const now = new Date();
   const valid =
@@ -59,8 +78,7 @@ async function applyCoupon(
     discount = Math.min(discount, coupon.maxDiscount);
   }
 
-  coupon.usedCount += 1;
-  await coupon.save();
+  if (!(await takeCouponUse(planned))) return { discount: 0, couponCode: undefined };
 
   return { discount, couponCode: coupon.code };
 }
@@ -76,37 +94,6 @@ async function restoreStock(items: Array<{ product: unknown; variantId?: string;
     return Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } });
   });
   await Promise.all(updates);
-}
-
-/** Stock, sold count and coupon use that `createOrders` has taken for one seller's order so far. */
-interface Reservation {
-  sellerKey: string;
-  lines: Array<{ productId: unknown; variantId?: string; quantity: number }>;
-  couponCode?: string;
-}
-
-/**
- * Undoes a failed `createOrders` call: removes the orders it already made (never returned to the buyer) and gives
- * back the stock, sold count and coupon use it took. It uses increments, so it is safe next to other buyers' orders.
- * It never throws: the caller's original error is the one the buyer must see.
- */
-async function rollbackOrderCreation(reservations: Reservation[], createdOrderIds: unknown[]) {
-  try {
-    if (createdOrderIds.length) await Order.deleteMany({ _id: { $in: createdOrderIds } });
-    for (const { sellerKey, lines, couponCode } of reservations) {
-      await Promise.all(lines.map(({ productId, variantId, quantity }) => (variantId
-        ? Product.findOneAndUpdate(
-          { _id: productId as string, 'variants._id': variantId },
-          { $inc: { 'variants.$.stock': quantity, soldCount: -quantity } },
-        )
-        : Product.findByIdAndUpdate(productId, { $inc: { stock: quantity, soldCount: -quantity } }))));
-      if (couponCode) {
-        await Coupon.updateOne({ code: couponCode, sellerId: sellerKey, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } });
-      }
-    }
-  } catch (rollbackError) {
-    console.error('[createOrders] could not give back stock after a failed order', rollbackError instanceof Error ? rollbackError.message : rollbackError);
-  }
 }
 
 export async function createOrders(params: CreateOrderParams) {
@@ -138,6 +125,7 @@ export async function createOrders(params: CreateOrderParams) {
     variantId?: string;
     selectedAttributes?: Record<string, string>;
     quantity: number;
+    cartLineId?: string;
   }>>();
 
   for (const item of items) {
@@ -163,6 +151,7 @@ export async function createOrders(params: CreateOrderParams) {
       variantId: item.variantId,
       selectedAttributes: item.selectedAttributes,
       quantity: item.quantity,
+      cartLineId: asCartLineId(item.cartLineId),
     });
   }
 
@@ -178,13 +167,47 @@ export async function createOrders(params: CreateOrderParams) {
       ? { placedAt, acceptBy: new Date(placedAt.getTime() + SELLER_ACCEPT_WINDOW_MS) }
       : undefined;
 
+  // There is no transaction here (cash-on-delivery checkout must keep working on a standalone database), so the
+  // whole plan is written first and every reservation carries a marker; see orderPlacement.ts. A failure, or a
+  // restart, gives back exactly what was taken, once, and the orders stay hidden drafts until the placement commits.
+  const placementId = new mongoose.Types.ObjectId();
+  let nextLineKey = 0;
+  const sellerPlans = [...sellerGroups].map(([sellerKey, groupItems]) => ({
+    sellerKey,
+    groupItems,
+    orderId: new mongoose.Types.ObjectId(),
+    lines: groupItems.map(({ productDoc, variantId, quantity, cartLineId }) => ({
+      key: `${placementId}:${nextLineKey++}`,
+      productId: productDoc._id as mongoose.Types.ObjectId,
+      variantId,
+      quantity,
+      cartLineId,
+    })),
+    // A product without a seller cannot have a coupon; applyCoupon refuses its key as it always did.
+    coupon: couponCodes[sellerKey] && mongoose.isValidObjectId(sellerKey)
+      ? { key: `${placementId}:coupon:${sellerKey}`, code: couponCodes[sellerKey].toUpperCase(), sellerId: new mongoose.Types.ObjectId(sellerKey) }
+      : undefined,
+  }));
+  const plan: PlacementPlan = {
+    id: placementId,
+    userId,
+    lines: sellerPlans.flatMap(plan => plan.lines),
+    coupons: sellerPlans.flatMap(plan => (plan.coupon ? [plan.coupon] : [])),
+    orderIds: sellerPlans.map(plan => plan.orderId),
+  };
+  await openPlacement(plan);
+
+  const interrupted = () => new AppError(503, 'Your order could not be completed. Please try again.', 'order_placement_interrupted');
   const createdOrders: InstanceType<typeof Order>[] = [];
-  // What this call has taken so far. There is no transaction here (cash-on-delivery checkout must keep
-  // working on a standalone database), so a failure puts these back by hand.
-  const reservations: Reservation[] = [];
 
   try {
-    for (const [sellerKey, groupItems] of sellerGroups) {
+    // Tags the cart lines the order names, so the clean-up after the order can tell them from lines added later.
+    await armCart(plan);
+
+    for (const { sellerKey, groupItems, orderId, lines, coupon } of sellerPlans) {
+      // Stops a request that was stalled so long that the recovery sweep already undid its placement.
+      if (!(await keepPlacementAlive(placementId))) throw interrupted();
+
       let subtotal = 0;
       let productDiscount = 0;
 
@@ -207,27 +230,14 @@ export async function createOrders(params: CreateOrderParams) {
         };
       });
 
-      // Deduct stock in parallel — variant stock or product stock. Each line that went through is recorded, so a
-      // failure in one of them (or later) can give back exactly what was taken.
-      const reservation: Reservation = { sellerKey, lines: [] };
-      reservations.push(reservation);
+      // Deduct stock in parallel — variant stock or product stock. Each deduction is atomic and marked, so
+      // when one of them (or anything later) fails, the marked ones are exactly what gets given back.
       const deductions = await Promise.allSettled(
-        groupItems.map(async ({ productDoc, variantId, quantity }) => {
-          // The filter holds the stock check again, so the decrement and the check are one atomic step:
-          // buyers racing for the last units all pass the earlier read, and all but the winners match nothing here.
-          const taken = variantId
-            ? await Product.findOneAndUpdate(
-              { _id: productDoc._id, variants: { $elemMatch: { _id: variantId, stock: { $gte: quantity } } } },
-              { $inc: { 'variants.$.stock': -quantity, soldCount: quantity } },
-            )
-            : await Product.findOneAndUpdate(
-              { _id: productDoc._id, stock: { $gte: quantity } },
-              { $inc: { stock: -quantity, soldCount: quantity } },
-            );
-          if (!taken) {
-            throw new AppError(400, variantId ? `Insufficient stock for variant of: ${productDoc.name}` : `Insufficient stock for: ${productDoc.name}`);
+        lines.map(async (line, index) => {
+          if (!(await takeStock(line))) {
+            const { productDoc } = groupItems[index];
+            throw new AppError(400, line.variantId ? `Insufficient stock for variant of: ${productDoc.name}` : `Insufficient stock for: ${productDoc.name}`);
           }
-          reservation.lines.push({ productId: productDoc._id, variantId, quantity });
         }),
       );
       const failedDeduction = deductions.find((d): d is PromiseRejectedResult => d.status === 'rejected');
@@ -236,9 +246,8 @@ export async function createOrders(params: CreateOrderParams) {
       const effectiveSubtotal = subtotal - productDiscount;
 
       const { discount, couponCode } = couponCodes[sellerKey]
-        ? await applyCoupon(couponCodes[sellerKey], sellerKey, effectiveSubtotal)
+        ? await applyCoupon(couponCodes[sellerKey], sellerKey, effectiveSubtotal, coupon)
         : { discount: 0, couponCode: undefined };
-      reservation.couponCode = couponCode;
 
       const { tax, shipping, total, selectedDeliveryOption } = computeSellerTotals({
         sellerKey,
@@ -249,7 +258,12 @@ export async function createOrders(params: CreateOrderParams) {
         deliverySelections,
       });
 
+      // A draft: no buyer or seller list shows it, and no cancel, accept or deadline path can claim it, until the
+      // placement commits. An order of this call that is cancelled early can therefore never be given back twice.
       const order = await Order.create({
+        _id: orderId,
+        placementId,
+        status: 'awaiting_payment',
         userId,
         items: orderItems,
         shippingAddress,
@@ -276,26 +290,22 @@ export async function createOrders(params: CreateOrderParams) {
 
       createdOrders.push(order);
     }
+    // The decision point. A placement that the sweep already took over cannot commit.
+    if (!(await commitPlacement(placementId))) throw interrupted();
   } catch (error) {
-    await rollbackOrderCreation(reservations, createdOrders.map(order => order._id));
-    throw error;
+    // A failed rollback is not the buyer's problem: the sweep retries it from the placement row. If the commit
+    // had in fact gone through (its answer was lost), the orders stand and the call succeeds.
+    const outcome = await rollbackPlacement(placementId).catch((rollbackError: unknown) => {
+      console.error('[createOrders] could not undo a failed order; the recovery sweep will', rollbackError instanceof Error ? rollbackError.message : rollbackError);
+      return 'incomplete' as const;
+    });
+    if (outcome !== 'committed') throw error;
   }
 
-  // Remove ordered items from the user's server-side cart
-  const orderedProductIds = items.map(i => i.productId);
-  await Cart.findOneAndUpdate(
-    { userId },
-    {
-      $pull: {
-        'sellers.$[].items': { product: { $in: orderedProductIds } },
-      },
-    },
-  );
-  // Drop any seller groups that are now empty
-  await Cart.findOneAndUpdate(
-    { userId },
-    { $pull: { sellers: { items: { $size: 0 } } } },
-  );
+  // Publish the drafts and take what was bought out of the buyer's cart. This cannot fail the call: the placement
+  // is committed, so a failure here is finished by the recovery sweep.
+  await finishPlacement(placementId);
+  for (const order of createdOrders) order.status = 'pending';
 
   return createdOrders;
 }

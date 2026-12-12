@@ -204,6 +204,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final entry = <String, dynamic>{
         'productId': i.product.id,
         'quantity': i.quantity,
+        // Names the cart line this item comes from: only that line is taken out of the cart, and only while it
+        // still has this id.
+        if (i.cartLineId != null) 'cartLineId': i.cartLineId,
       };
       final v = i.selectedVariant;
       if (v != null && v.variantId.isNotEmpty) {

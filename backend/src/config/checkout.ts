@@ -26,6 +26,11 @@ export function acceptanceScanIntervalMs(): number {
   return positiveIntegerFromEnv('ACCEPTANCE_SCAN_INTERVAL_MS', 60 * 1000);
 }
 
+/** How often the sweep looks for order placements whose request died or whose clean-up failed. */
+export function orderPlacementRecoveryIntervalMs(): number {
+  return positiveIntegerFromEnv('ORDER_PLACEMENT_RECOVERY_INTERVAL_MS', 60 * 1000);
+}
+
 /** How often the payment operation worker looks for abandoned capture and release operations. */
 export function operationWorkerIntervalMs(): number {
   return positiveIntegerFromEnv('OPERATION_WORKER_INTERVAL_MS', 15 * 1000);

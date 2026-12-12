@@ -52,6 +52,13 @@ class PaymentMethodsLoaded extends PaymentState {
   List<Object?> get props => [savedMethods, selectedMethod];
 }
 
+/// A set-default or delete of a saved card was sent and has no answer yet. Every such action goes through this
+/// state, so its answer (loaded, or failed) is always a change of state: BLoC drops a state equal to the one
+/// before it, and two refusals in a row would otherwise be one change for the screen waiting for each of them.
+class UpdatingSavedPaymentMethod extends PaymentState {
+  const UpdatingSavedPaymentMethod();
+}
+
 class NewCardSelected extends PaymentState {
   final bool shouldSave;
 

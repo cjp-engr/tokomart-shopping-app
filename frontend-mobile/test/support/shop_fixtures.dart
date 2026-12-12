@@ -56,8 +56,10 @@ CartItemEntity cartLine({
   int quantity = 1,
   ProductVariant? v,
   bool isSelected = true,
+  String? cartLineId,
 }) =>
     CartItemEntity(
+      cartLineId: cartLineId,
       product: p ?? product(),
       quantity: quantity,
       selectedVariant: v,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addLine, buildCartKey, calculateCartTotals, capToStock, cartItemKey, effectiveStock, selectedItems, setLineQuantity, setLineSelected, staleCartKeys, stockOf,
+  newCartLineId,
 } from './cartRules';
 import type { CartItem, SelectedVariant } from '../types/cart';
 import type { Product } from '../types/product';
@@ -149,5 +150,49 @@ describe('selecting lines for checkout (REQ-CART-05)', () => {
   it('does not change the list it was given', () => {
     setLineSelected(items, 'a', false);
     expect(items[0].isSelected).toBe(true);
+  });
+});
+
+describe('cart line ids (REQ-CART-01)', () => {
+  const counter = () => { let n = 0; return () => `id-${++n}`; };
+
+  it('makes a different id every time, even without crypto.randomUUID', () => {
+    expect(newCartLineId()).not.toBe(newCartLineId());
+    const original = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: original.getRandomValues.bind(original) }, configurable: true });
+    try {
+      const a = newCartLineId();
+      expect(a).toMatch(/^[a-z0-9-]+$/);
+      expect(a).not.toBe(newCartLineId());
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
+    }
+  });
+
+  it('gives a new line its own id, and keeps the id of a line that more is added to', () => {
+    const once = addLine([], product(), 1, undefined, counter());
+    expect(once[0].cartLineId).toBe('id-1');
+    const more = addLine(once, product(), 2, undefined, counter());
+    expect(more).toHaveLength(1);
+    expect(more[0]).toMatchObject({ cartLineId: 'id-1', quantity: 3 });
+  });
+
+  it('gives a line that is added again after it was removed a different id', () => {
+    const makeId = counter();
+    const first = addLine([], product(), 1, undefined, makeId);
+    const removed = first.filter(i => i.product.id !== 'p1');
+    expect(addLine(removed, product(), 1, undefined, makeId)[0].cartLineId).not.toBe(first[0].cartLineId);
+  });
+
+  it('keeps the id of a line when its quantity is set or it is checked or unchecked', () => {
+    const [created] = addLine([], product(), 1, undefined, counter());
+    expect(setLineQuantity([created], 'p1', 3)[0].cartLineId).toBe('id-1');
+    expect(setLineSelected([created], 'p1', false)[0].cartLineId).toBe('id-1');
+  });
+
+  it('leaves a line without an id without one when its quantity is set or it is checked: only the server and the add make ids', () => {
+    const [legacy] = [line({ cartLineId: undefined })];
+    expect(setLineQuantity([legacy], 'p1', 3)[0].cartLineId).toBeUndefined();
+    expect(setLineSelected([legacy], 'p1', false)[0].cartLineId).toBeUndefined();
   });
 });

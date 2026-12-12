@@ -146,6 +146,8 @@ class OrderService {
       variantId: item.selectedVariant?._id,
       selectedAttributes: item.selectedVariant?.attributes,
       quantity: item.quantity,
+      // Names the cart line this item comes from: only that line is taken out of the cart, and only while it still has this id.
+      ...(item.cartLineId ? { cartLineId: item.cartLineId } : {}),
     }));
 
     const response = await fetch(API_ENDPOINTS.ORDERS, {

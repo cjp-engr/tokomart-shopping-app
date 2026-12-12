@@ -231,6 +231,58 @@ void main() {
     verify: (bloc) => expect(bloc.state.items.map((i) => i.quantity), [2, 3]),
   );
 
+  // The server tells the line the buyer checked out with from a line added again later by the id the app made for
+  // it (docs/features/cart-checkout/order-placement-recovery.md). The apps send the whole cart on every change.
+  group('line ids', () {
+    /// The ids of the lines in the last list the bloc sent to the server.
+    List<String?> lastSentIds() =>
+        (verify(() => remote.syncCart(captureAny())).captured.last as List<CartItemEntity>).map((i) => i.cartLineId).toList();
+
+    test('a new line gets an id, and every line its own', () async {
+      final bloc = build();
+      bloc.add(CartItemAdded(product: product(stock: 5)));
+      bloc.add(CartItemAdded(product: product(id: 'b', stock: 5)));
+      await pumpEventQueue();
+
+      final ids = bloc.state.items.map((i) => i.cartLineId).toList();
+      expect(ids, everyElement(isNotNull));
+      expect(ids.toSet(), hasLength(2));
+      await bloc.close();
+    });
+
+    test('a quantity change, a selection and more of the same product keep the id of the line', () async {
+      final bloc = build();
+      bloc.add(CartItemAdded(product: product(stock: 5)));
+      await pumpEventQueue();
+      final id = bloc.state.items.single.cartLineId;
+
+      bloc.add(CartItemQuantityChanged('p1', 3));
+      bloc.add(CartItemSelectionChanged('p1', isSelected: false));
+      bloc.add(CartItemAdded(product: product(stock: 5)));
+      await pumpEventQueue();
+
+      expect(bloc.state.items.single.cartLineId, id);
+      expect(bloc.state.items.single.quantity, 4);
+      await bloc.close();
+    });
+
+    test('a line that is removed and added again has a different id, and the server is sent that id', () async {
+      final bloc = build();
+      bloc.add(CartItemAdded(product: product(stock: 5), quantity: 2));
+      await pumpEventQueue();
+      final original = bloc.state.items.single.cartLineId;
+
+      bloc.add(CartItemRemoved('p1'));
+      bloc.add(CartItemAdded(product: product(stock: 5)));
+      await pumpEventQueue();
+
+      expect(bloc.state.items.single.cartLineId, isNot(original));
+      expect(bloc.state.items.single.quantity, 1);
+      expect(lastSentIds(), [bloc.state.items.single.cartLineId]);
+      await bloc.close();
+    });
+  });
+
   group('removing, selecting and clearing', () {
     blocTest<CartBloc, CartState>(
       'removes one line and keeps the others',

@@ -17,8 +17,9 @@ class PaymentMethodsScreen extends StatefulWidget {
 }
 
 class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
-  // What the buyer asked for (set a default, delete) and has not had an answer to yet: the message to show
-  // when the server says yes, and whether a refusal should keep the list on screen.
+  // The one action (set a default, delete) the buyer has asked for and not had an answer to yet, and the message
+  // to show when the server says yes. Only one runs at a time: the bloc answers every action with the same
+  // "loaded" state, so with two in flight the first answer would be shown as the success of the second.
   String? _successMessage;
   bool _actionInFlight = false;
   List<SavedPaymentMethod> _lastMethods = const [];
@@ -44,12 +45,11 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
           if (!_actionInFlight) return;
           if (state is PaymentMethodsLoaded) {
             final message = _successMessage;
-            _actionInFlight = false;
-            _successMessage = null;
+            _finishAction();
             if (message != null) _showMessage(context, message, success: true);
           } else if (state is PaymentFailed) {
-            // The server refused: say so. The builder keeps the cards on screen.
-            _successMessage = null;
+            // The server refused: say so. The builder keeps the cards on screen, and the buttons work again.
+            _finishAction();
             _showMessage(context, state.errorMessage, success: false);
           }
         },
@@ -61,14 +61,14 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             );
           }
 
-          // A refused set-default or delete is not a failed load: the cards are still there.
-          final refusedAction =
-              state is PaymentFailed && _actionInFlight && _lastMethods.isNotEmpty;
+          // A refused set-default or delete is not a failed load: the cards are still there. Cards are only ever
+          // known after a load, so a failure with cards on screen can only be an action that was refused.
+          final refusedAction = state is PaymentFailed && _lastMethods.isNotEmpty;
 
           if (state is PaymentFailed && !refusedAction) {
             return _ErrorView(
               onRetry: () {
-                _actionInFlight = false;
+                _finishAction();
                 context
                     .read<PaymentBloc>()
                     .add(const LoadSavedPaymentMethods());
@@ -76,7 +76,10 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             );
           }
 
-          if (state is PaymentMethodsLoaded || refusedAction) {
+          // While an action waits for its answer the cards stay on screen, with their buttons off.
+          final updating = state is UpdatingSavedPaymentMethod && _lastMethods.isNotEmpty;
+
+          if (state is PaymentMethodsLoaded || refusedAction || updating) {
             final methods =
                 state is PaymentMethodsLoaded ? state.savedMethods : _lastMethods;
             if (methods.isEmpty) {
@@ -94,6 +97,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                 return _SavedCardTile(
                   key: ValueKey(method.id),
                   method: method,
+                  busy: _actionInFlight,
                   onSetDefault: () => _setAsDefault(context, method),
                   onDelete: () => _showDeleteConfirmation(context, method),
                 );
@@ -120,10 +124,26 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       );
   }
 
+  // The buyer's request is sent and waits for its answer. The cards' buttons are off until it comes, so the
+  // answer can only be the one to this request.
+  void _startAction(String successMessage) {
+    setState(() {
+      _actionInFlight = true;
+      _successMessage = successMessage;
+    });
+  }
+
+  void _finishAction() {
+    setState(() {
+      _actionInFlight = false;
+      _successMessage = null;
+    });
+  }
+
   void _setAsDefault(BuildContext context, SavedPaymentMethod method) {
-    _actionInFlight = true;
-    _successMessage =
-        '${method.brand.toUpperCase()} •••• ${method.last4} set as default';
+    if (_actionInFlight) return;
+    _startAction(
+        '${method.brand.toUpperCase()} •••• ${method.last4} set as default');
     context.read<PaymentBloc>().add(SetDefaultPaymentMethod(method.id));
   }
 
@@ -131,6 +151,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
     BuildContext context,
     SavedPaymentMethod method,
   ) async {
+    if (_actionInFlight) return;
     final confirm = await AppDialog.show(
       context,
       icon: Icons.delete_outline,
@@ -143,9 +164,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       confirmLabel: AppStrings.delete,
       confirmColor: AppColors.danger,
     );
-    if (confirm == true && context.mounted) {
-      _actionInFlight = true;
-      _successMessage = AppStrings.cardDeletedSuccess;
+    if (confirm == true && context.mounted && !_actionInFlight) {
+      _startAction(AppStrings.cardDeletedSuccess);
       context.read<PaymentBloc>().add(DeletePaymentMethod(method.id));
     }
   }
@@ -155,11 +175,14 @@ class _SavedCardTile extends StatelessWidget {
   const _SavedCardTile({
     super.key,
     required this.method,
+    required this.busy,
     required this.onSetDefault,
     required this.onDelete,
   });
 
   final SavedPaymentMethod method;
+  /// An earlier set-default or delete has no answer yet, so no new action can start.
+  final bool busy;
   final VoidCallback onSetDefault;
   final VoidCallback onDelete;
 
@@ -245,7 +268,7 @@ class _SavedCardTile extends StatelessWidget {
                     : context.onSurfaceMuted,
               ),
               tooltip: AppStrings.setAsDefault,
-              onPressed: method.isDefault ? null : onSetDefault,
+              onPressed: method.isDefault || busy ? null : onSetDefault,
               padding: const EdgeInsets.all(6),
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             ),
@@ -256,7 +279,7 @@ class _SavedCardTile extends StatelessWidget {
                 color: AppColors.danger,
               ),
               tooltip: AppStrings.deleteCard,
-              onPressed: onDelete,
+              onPressed: busy ? null : onDelete,
               padding: const EdgeInsets.all(6),
               constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
             ),

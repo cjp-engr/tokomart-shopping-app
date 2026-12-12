@@ -11,7 +11,11 @@ Map<String, dynamic> checkoutSessionPayload(
   final couponCodes = orderData['couponCodes'];
   final deliverySelections = orderData['deliverySelections'];
   return {
-    'items': orderData['items'],
+    // The cart line ids belong to the order flow (POST /orders); a session does not use them.
+    'items': [
+      for (final item in orderData['items'] as List)
+        {...(item as Map<String, dynamic>)}..remove('cartLineId'),
+    ],
     'shippingAddress': orderData['shippingAddress'],
     'paymentMethod': {
       'type': paymentType == 'debit-card' ? 'debit-card' : 'credit-card',

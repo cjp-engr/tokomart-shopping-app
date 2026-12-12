@@ -182,6 +182,24 @@ void main() {
       expect(ordersPlaced().single.orderData['paymentMethod'], {'type': 'cash-on-delivery'});
     });
 
+    testWidgets('the order names the cart line of each item, and none for a line that has no id', (tester) async {
+      when(() => remote.getCart()).thenAnswer((_) async => [
+            cartLine(p: product(id: 'a', name: 'Alpha', price: 10, stock: 5, shippingFee: 'free'), quantity: 2, cartLineId: 'line-a'),
+            cartLine(p: product(id: 'b', name: 'Beta', price: 10, stock: 5, shippingFee: 'free'), quantity: 1),
+          ]);
+      await openCheckout(tester);
+      await fillNewAddress(tester);
+      await chooseCashOnDelivery(tester);
+
+      await placeOrder(tester);
+
+      final items = ordersPlaced().single.orderData['items'] as List;
+      expect(items, [
+        {'productId': 'a', 'quantity': 2, 'cartLineId': 'line-a'},
+        {'productId': 'b', 'quantity': 1},
+      ]);
+    });
+
     testWidgets('switch off: the order is placed and nothing is saved', (tester) async {
       await openCheckout(tester);
       await fillNewAddress(tester);
