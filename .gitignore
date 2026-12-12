@@ -59,6 +59,9 @@ plans
 e2e-testing/env
 .worktrees/
 
+# Archify output (generated diagrams and explainer pages)
+.archify/
+
 # Skill junctions — real files live in cjp-skills repo at D:\Files\aiSkills
 .agents/skills/
 .claude/skills/

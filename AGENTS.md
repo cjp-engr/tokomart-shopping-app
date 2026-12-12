@@ -8,7 +8,7 @@ These rules apply to every agent working in this repo (Claude Code, Codex, ChatG
 - `frontend/`: React + Vite web app.
 - `frontend-mobile/`: Flutter app (BLoC).
 - `e2e-testing/` (Playwright) and `frontend-mobile/patrol_test/` (Patrol): automation, see the first hard rule.
-- `docs/superpowers/specs/` and `docs/superpowers/plans/`: designs and implementation plans (plans are local, gitignored). Open follow-ups for the authorize-capture payment feature: `docs/authorize-capture-open-items.md`.
+- `docs/superpowers/specs/` and `docs/superpowers/plans/`: designs and implementation plans (plans are local, gitignored).
 
 ## Hard rules
 
@@ -59,4 +59,4 @@ These rules apply to every agent working in this repo (Claude Code, Codex, ChatG
 ## Local servers for manual testing
 
 - The owner's dev stack: backend on 5000 and web on 5173, on the standalone MongoDB (27017), legacy checkout flow only.
-- Manual-capture checkout needs a replica set. A separate stack uses backend 5055, web 5174, and database `tokomart_manual` on 27018 (seed it first with `MONGODB_URI` pointing there). Details are in `docs/authorize-capture-open-items.md`.
+- Manual-capture checkout needs a replica set. A separate stack uses backend 5055, web 5174, and database `tokomart_manual` on 27018 (seed it first with `MONGODB_URI` pointing there).

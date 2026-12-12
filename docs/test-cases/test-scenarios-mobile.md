@@ -1915,7 +1915,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 ## Added 2026-10-24 — features shipped since the last review
 
 > **Environment flags** (same as the web section): `CHECKOUT_FLOW=manual_capture`, `SELLER_SEES_MANUAL_CAPTURE=true`, `DELIVERED_REFUNDS_ENABLED=true`; MongoDB replica set; Stripe **test mode** only (`4242 4242 4242 4242` success, `4000 0000 0000 0002` declined, `4000 0025 0000 3155` 3DS).
-> Keys listed exist in `lib/features/*/keys.dart` on 2026-10-24. "keys missing" means the widget has no `ValueKey` yet; add one before automating. Per `docs/authorize-capture-open-items.md` the Android Patrol build was blocked by a Gradle loopback error, so Patrol coverage here depends on that being fixed by the owner.
+> Keys listed exist in `lib/features/*/keys.dart` on 2026-10-24. "keys missing" means the widget has no `ValueKey` yet; add one before automating. The Android Patrol build was blocked by a Gradle loopback error (recorded 2026-10-18), so Patrol coverage here depends on that being fixed by the owner.
 
 ---
 
@@ -2376,7 +2376,7 @@ Tracking fields follow [the master index conventions](test-scenarios.md#how-to-t
 **Run evidence**: Local run on 2026-11-08 on `emulator-5554` with Patrol CLI 4.7.0 and `patrol` 4.11.0, against the isolated backend on port 5001 (`CHECKOUT_FLOW=manual_capture`, database `tokomart_local_payments_20261017` on the 27018 replica set, Stripe test mode). The fixture script created order 6af08341b4412909a4ead049, moved its `acceptBy` into the past, and the running backend's scanner cancelled it (`cancelled` / `released`, confirmed by the script). Then `--tags tc-401` with `LOCAL_EXPIRED_ORDER_ID` set to that order: passed 1 of 1, 35 s; the buyer opened the order and saw "Reservation released". The Patrol log is not kept and the Stripe PaymentIntent was not inspected  
 **Run baseline**: Branch `test/local_payment_settlement_test_update` at `def44b5`, with the uncommitted changes of 2026-11-08  
 **Test File**: `frontend-mobile/patrol_test/2_buyer/local_expired_order_notice_test.dart` (partial)  
-**Preconditions**: Manual-capture flow; a card order that the seller never accepted and whose acceptance deadline has passed, after the automatic cancellation ran (a fresh fixture each time; see `docs/local-payment-verification.md`)  
+**Preconditions**: Manual-capture flow; a card order that the seller never accepted and whose acceptance deadline has passed, after the automatic cancellation ran (a fresh fixture each time; see "Local Stripe tests" in `frontend-mobile/patrol_test/README.md`)  
 **Steps**:
 1. Log in as the buyer and open Orders
 2. Open the expired order

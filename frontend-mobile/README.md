@@ -49,7 +49,7 @@ flutter build apk --release --dart-define=API_BASE_URL=https://api.example.com/a
 
 Configuration is validated at startup. Missing URLs, HTTP URLs, and emulator/loopback hosts
 are rejected in release mode. `.env` is bundled into the app and must contain only public
-configuration such as the Stripe publishable key. See [the staging guide](../docs/deployment.md).
+configuration such as the Stripe publishable key.
 
 ## State Management
 

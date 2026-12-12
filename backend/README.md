@@ -341,7 +341,6 @@ Contract tests validate OpenAPI references, registered API route coverage, authe
 ## 📚 Documentation
 
 - **Main README**: [`../README.md`](../README.md) — Full project overview
-- **Feature Roadmap**: [`../docs/FEATURE_ROADMAP.md`](../docs/FEATURE_ROADMAP.md) — Planned features
 
 ## 📜 License
 
